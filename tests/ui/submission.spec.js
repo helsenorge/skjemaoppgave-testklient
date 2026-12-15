@@ -28,9 +28,9 @@ for (const failure of ['lost response', 'truncated JSON', 'invalid receipt']) {
     await destination(page).selectOption('test02');
     await confirmation(page).check();
     await expect(sendButton(page)).toBeDisabled();
-    expect(app.calls).toHaveLength(1);
-    expect(app.calls[0].task.identifier).toEqual(task.identifier);
-    expect(app.calls[0].environment).toBe('test02');
+    expect((await app.getCalls())).toHaveLength(1);
+    expect((await app.getCalls())[0].task.identifier).toEqual(task.identifier);
+    expect((await app.getCalls())[0].environment).toBe('test02');
 
     await page.getByRole('button', { name: /Innsendinger/ }).click();
     await expect(page.locator('tbody tr')).toHaveCount(1);
@@ -41,7 +41,7 @@ for (const failure of ['lost response', 'truncated JSON', 'invalid receipt']) {
     await loadTask(page); // A different identifier is not blocked by this attempt.
     await confirmation(page).check();
     await expect(sendButton(page)).toBeEnabled();
-    expect(app.calls).toHaveLength(1);
+    expect((await app.getCalls())).toHaveLength(1);
   });
 }
 
@@ -64,19 +64,19 @@ for (const outcome of ['interrupted', 'unexpected 202']) {
 
 test('an upstream rejection allows correction and resubmission with the same identifier', async ({ page, app }) => {
   const task = await loadTask(page);
-  app.reject = true;
+  await app.setReject(true);
   await confirmation(page).check();
   await sendButton(page).click();
   await expect(page.getByRole('alert')).toContainText('HTTP 422');
   await expect(page.locator('.response-panel')).not.toContainText('Ukjent leveringsstatus');
   await expect(sendButton(page)).toBeEnabled();
-  app.reject = false;
+  await app.setReject(false);
   await page.getByRole('textbox', { name: 'Beskrivelse *', exact: true }).fill('Rettet syntetisk beskrivelse');
   await confirmation(page).check();
   await sendButton(page).click();
   await expect(page.getByRole('status')).toContainText('Oppgaven er mottatt av Helsenorge Test02');
   await expect(sendButton(page)).toBeDisabled();
-  expect(app.calls.map(call => call.task.identifier)).toEqual([task.identifier, task.identifier]);
+  expect((await app.getCalls()).map(call => call.task.identifier)).toEqual([task.identifier, task.identifier]);
   await page.getByRole('button', { name: /Innsendinger/ }).click();
   await expect(page.locator('tbody tr')).toHaveCount(2);
   await expect(page.locator('tbody tr').nth(0)).toContainText('Mottatt');
@@ -92,7 +92,7 @@ test('a structured local validation error does not invent a delivery or block a 
   await sendButton(page).click();
   await expect(page.getByRole('alert')).toContainText('Oppgaven har valideringsfeil');
   await expect(page.locator('.validation-panel')).toContainText('Syntetisk valideringsfeil');
-  expect(app.calls).toHaveLength(0);
+  expect((await app.getCalls())).toHaveLength(0);
   await page.getByRole('button', { name: /Innsendinger/ }).click();
   await expect(page.getByRole('heading', { name: 'Ingen innsendinger i denne økten' })).toBeVisible();
   await page.getByRole('button', { name: 'Skjemaoppgave', exact: true }).click();
@@ -100,5 +100,5 @@ test('a structured local validation error does not invent a delivery or block a 
   await confirmation(page).check();
   await sendButton(page).click();
   await expect(page.getByRole('status')).toContainText('Oppgaven er mottatt');
-  expect(app.calls).toHaveLength(1);
+  expect((await app.getCalls())).toHaveLength(1);
 });

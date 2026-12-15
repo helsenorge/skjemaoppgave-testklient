@@ -19,7 +19,7 @@ export function updateTask(payload, task) {
 export function selectQuestionnaire(payload, id) {
   if (!resourceId(id) || !questionnairesFrom(payload).some(q => normalizeUuid(q.id) === normalizeUuid(id))) throw new Error('Velg en skjemadefinisjon som finnes i denne Bundle.');
   const task = taskFrom(payload);
-  const focus = { ...task.focus, type: 'Questionnaire', identifier: { system: SYSTEMS.uuid, value: `urn:uuid:${id}` } };
+  const focus = { ...task.focus, type: 'Questionnaire', identifier: { system: SYSTEMS.uuid, value: `urn:uuid:${normalizeUuid(id)}` } };
   delete focus.reference;
   return updateTask(payload, { ...task, focus });
 }
@@ -44,7 +44,7 @@ export function addQuestionnaires(payload, forms) {
     const id = normalizeUuid(q.id);
     if (ids.has(id) || urls.has(id)) throw new Error('Skjemadefinisjonene må ha unike ID-er. Ingen filer er lagt til.');
     ids.add(id); urls.add(id);
-    return { fullUrl: `urn:uuid:${q.id}`, resource: q };
+    return { fullUrl: `urn:uuid:${id}`, resource: q };
   });
   if (ids.size > MAX_QUESTIONNAIRES) throw new Error(`Klienten støtter maksimalt ${MAX_QUESTIONNAIRES} skjemadefinisjoner i én Bundle.`);
   let next = { ...bundle, entry: [...bundle.entry, ...entries] };

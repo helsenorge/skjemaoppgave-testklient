@@ -8,7 +8,11 @@ import { exampleTask, SYSTEMS } from '../../shared/task.js';
 
 // Import createApp directly: never load .env, saved settings, or a live client.
 export const test = base.extend({
-  app: async ({}, use) => {
+  app: async ({}, use, testInfo) => {
+    if (testInfo.project.metadata.backend === 'dotnet') {
+      const { useDotnetApp } = await import('./dotnet-fixture.js');
+      return useDotnetApp(use);
+    }
     let app;
     const server = http.createServer((req, res) => app(req, res));
     server.listen(0, '127.0.0.1');
@@ -27,13 +31,13 @@ export const test = base.extend({
       app = createApp({ origin: state.origin, client: clientFor('111111111'),
         saveSettings: async settings => clientFor(settings.parent) });
       await attachBrowserAssets(app, { root: fileURLToPath(new URL('../../', import.meta.url)) });
-      await use(state);
+      await use({ origin: state.origin, getCalls: async () => state.calls, setReject: async reject => { state.reject = reject; } });
     } finally {
       server.closeAllConnections();
       await new Promise(resolve => server.close(resolve));
     }
   },
-  page: async ({ page, app }, use) => {
+  page: async ({ page, app }, use, testInfo) => {
     const external = [], errors = [];
     await page.context().route('**/*', route => {
       if (new URL(route.request().url()).origin === app.origin) return route.continue();
@@ -43,6 +47,7 @@ export const test = base.extend({
     page.on('pageerror', error => errors.push(error.message));
     page.on('dialog', dialog => dialog.accept());
     await page.goto(app.origin);
+    if (testInfo.project.metadata.backend === 'dotnet') await expect(page).toHaveTitle(/Skjemaoppgaver \(\.NET\)/);
     await expect(page.getByRole('button', { name: 'Last inn Task / Bundle' })).toBeEnabled();
     await use(page);
     expect(external).toEqual([]);

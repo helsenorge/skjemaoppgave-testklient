@@ -1,4 +1,27 @@
-# Verifisering før offentlig publisering
+# Verifisering
+
+## JavaScript og C# for skjemaoppgaver
+
+Lokale resultater på Windows med .NET 10 SDK og Chrome. Testene brukte
+syntetiske oppgaver og lokale testdobler. Kommandoene for oppsett og bygg
+står i [hovedveiledningen](../README.md#avgrensning-og-verifisering).
+
+| Kontroll | Resultat |
+| --- | --- |
+| `npm test` | 100 tester besto |
+| `npm run build:dotnet` | TypeScript 7 i strict-modus og Vite 8 bygget React-klienten med Sass |
+| `npm --prefix dotnet/frontend test` | 24 Vitest-tester besto for skjemavalg, validering, Redux-tilstand, API-kall og kvitteringer |
+| `dotnet restore` med låste pakker og `dotnet build` | Alle fire prosjekter bygget uten advarsler eller feil |
+| `dotnet test` | 71 tester besto |
+| `npm run test:interop` | Task og flerspråklig Bundle ble validert i begge retninger |
+| `npm run test:ui` og `npm run test:ui:dotnet` | De samme 27 nettlesertestene besto på hver server |
+| `dotnet publish` | Den pakkede appen leverte HTML, JavaScript og CSS fra `dotnet/frontend/dist/` uten Node.js i søkestien. Lokal konfigurasjon, feltskjema, økt og validering ble kontrollert. |
+
+Bruk [oppkoblingstestplanen](testplan-oppkobling-oppgave-api.md) for reell
+HelseID-autentisering, aksept hos Helsenorge og språkvalg hos innbyggeren.
+Ingen av disse er bekreftet av de lokale testene.
+
+## Tidligere verifisering før offentlig publisering
 
 Etter retting av de åtte funnene besto 94 Node-tester og 26 nettlesertester på Windows med installert Chrome (`PLAYWRIGHT_CHANNEL=chrome`). Produksjonsbygget, kontrollen av Git-indeksen og `git diff --check` besto. Testene brukte lokale testservere og syntetiske data. [Gjennomgang og avgrensning](gjennomgang-2026-12-12.md)
 
@@ -44,4 +67,9 @@ Katalog- og Bundle-visning er kontrollert ved 390 og 1440 piksler uten horisonta
 
 Testene bruker lokale mock-tjenester, syntetiske oppgaver og engangsnøkler. Nettlesertestene blokkerer eksterne forespørsler. Ingen reell HelseID-autentisering eller oppgaveinnsending til Helsenorge ble utført. Full SDF-validering, API-aksept og faktisk språkvalg i Helsenorge er ikke bekreftet av lokale tester. AMQP-mottak er ikke implementert.
 
-CI gjentar filkontroll, Gitleaks, avhengighetskontroll, tester og bygg. CodeQL kjører som egen GitHub Actions-workflow; faktisk status finnes under Actions/Security i repoet. Lokal skanning er ikke en garanti mot alle sårbarheter eller personopplysninger.
+## Kontroller på GitHub
+
+CI er satt opp for filkontroll, Gitleaks, avhengighetskontroll, bygg, tester
+og filutveksling mellom språkene. CodeQL har egne skanninger for
+JavaScript/TypeScript og C#. Sjekk resultatene under Actions og Security i
+repoet. Lokal skanning kan ikke utelukke alle sårbarheter eller personopplysninger.

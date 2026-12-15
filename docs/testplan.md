@@ -7,6 +7,16 @@ innbyggerreise og dokumenterte testresultater, bruk
 
 Testklienten oppretter og sender oppgaven fra en ekstern applikasjon. Automatiske tester bruker bare lokale mock-servere. Mottak av skjemasvar via AMQP støttes ikke foreløpig og inngår ikke i testløpet.
 
+Kjør scenarioene mot både Node.js og ASP.NET Core. [Bygg og tester](../README.md#avgrensning-og-verifisering)
+viser rekkefølgen. Kjør `npm run build` for JavaScript og `npm run build:dotnet`
+for TypeScript. Playwright kjører de samme scenarioene med hver sin lokale
+testserver og kontrollerer at .NET-serveren leverer .NET-grensesnittet.
+Kjør også `npm --prefix dotnet/frontend test` for å teste Redux-tilstanden,
+skjemareglene og håndteringen av lokale API-svar med Vitest.
+For å kontrollere utveksling mellom språkene kan du [generere en Task og en Bundle](eksempelkode.md)
+i det ene språket og validere filene i det andre. Utkastene skal varsle om manglende
+testperson. Ved import skal alle tre språkversjonene og valgt skjemareferanse være bevart.
+
 | Scenario | Forventet resultat | Kontroll |
 | --- | --- | --- |
 | Valgfri kontekst | Katalogoppgave og Bundle kan sendes uten basedOn; én eller flere Appointment/ServiceRequest-referanser bevares ved import | Lokal test |

@@ -24,6 +24,14 @@ test('separate JSON/XML definitions and a definitions-only collection preserve e
   assert.ok(b.entry.every(e => !e.request && !e.response));
   assert.deepEqual(task, original);
 });
+test('generated UUID URIs use lowercase for Firely while the original Questionnaire id is preserved', () => {
+  const definition = { ...form('nb'), id: 'ABCDEFAB-1111-4222-8333-444444444444' };
+  const bundle = addQuestionnaires(exampleTask(), [definition]);
+  const uri = `urn:uuid:${definition.id.toLowerCase()}`;
+  assert.equal(bundle.entry[1].fullUrl, uri);
+  assert.equal(taskFrom(bundle).focus.identifier.value, uri);
+  assert.equal(questionnairesFrom(bundle)[0].id, definition.id);
+});
 test('adding and selecting languages preserves existing resources and the Task business identifier', () => {
   const b = exampleBundle(), before = structuredClone(b), extra = form('se');
   const next = addQuestionnaires(b, [extra]);

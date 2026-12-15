@@ -11,7 +11,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,10 +29,26 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            dotnet/frontend/package-lock.json
       - run: npm run check:public
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
+      - run: npm --prefix dotnet/frontend ci --ignore-scripts
+      - run: npm --prefix dotnet/frontend audit --audit-level=high
+      - run: npm run build:dotnet
+      - run: npm --prefix dotnet/frontend test
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore dotnet/Testklient.slnx --locked-mode --configfile dotnet/NuGet.Config
+      - run: dotnet build dotnet/Testklient.slnx --no-restore
+      - run: dotnet test dotnet/Testklient.slnx --no-build --no-restore
+      - run: dotnet publish dotnet/src/Testklient.Api -c Release --no-restore -o artifacts/dotnet-app
+      - run: npm run test:interop
       - run: ./node_modules/.bin/playwright install --with-deps chromium
       - run: npm run test:ui
+      - run: npm run test:ui:dotnet

@@ -57,11 +57,11 @@ test('changing the test organization in a second tab requires a new confirmation
   await expect(page.getByRole('alert')).toContainText('Tilkoblingsoppsettet er endret');
   await expect(confirmation(page)).not.toBeChecked();
   await expect(confirmation(page)).toHaveAccessibleName(/222222222/);
-  expect(app.calls).toHaveLength(0);
+  expect((await app.getCalls())).toHaveLength(0);
   await confirmation(page).check();
   await sendButton(page).click();
   await expect(page.getByRole('status')).toContainText('Oppgaven er mottatt');
-  expect(app.calls.map(call => call.parent)).toEqual(['222222222']);
+  expect((await app.getCalls()).map(call => call.parent)).toEqual(['222222222']);
   await other.close();
 });
 

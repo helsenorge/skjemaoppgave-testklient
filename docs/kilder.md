@@ -51,6 +51,9 @@ Utforming og felles tekniske mønstre bygger på de offentlige klientene:
 - [Informasjonsoppgaver](https://github.com/helgaarm/informasjons-oppgave-testklient),
   referanse `034c20fcb7b0c0794fd1e7c46a6bf774ca6739ca`. Dokumentasjonsopplegget med
   implementasjonsguide, HelseID, sjekkliste og testplan er brukt som mal.
+- .NET-klienten bygger på [ASP.NET Core- og TypeScript-prosjektene for informasjonsoppgaver](https://github.com/helsenorge/informasjons-oppgave-testklient/tree/88ec3df516dd5545636a98b792459f6af9776212/dotnet)
+  fra Norsk Helsenett SF. Her er den tilpasset Task med katalogreferanse og
+  Bundle med én eller flere skjemadefinisjoner. [MIT-lisensen](../LICENSE) er beholdt.
 
 Oppgavetyper har ulike fullførings- og utfyllingsløp. Informasjonslenker,
 ekstern utfyller, SMART/OIDC-uthopp og PATCH-regler skal ikke kopieres ukritisk

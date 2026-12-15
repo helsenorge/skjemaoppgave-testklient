@@ -10,9 +10,13 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env server/index.js --dev",
     "build": "vite build",
+    "build:dotnet": "npm --prefix dotnet/frontend run build",
     "start": "node --env-file-if-exists=.env server/index.js",
+    "start:dotnet": "dotnet run --project dotnet/src/Testklient.Api --no-restore",
     "test": "node --test tests/*.test.js",
+    "test:interop": "node --test tests/interop/*.test.js",
     "test:ui": "playwright test",
+    "test:ui:dotnet": "playwright test --config playwright.dotnet.config.js",
     "check:public": "node scripts/check-public-files.js"
   },
   "dependencies": {

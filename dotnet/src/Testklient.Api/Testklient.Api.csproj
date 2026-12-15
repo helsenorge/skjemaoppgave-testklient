@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Testklient</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Hl7.Fhir.R4" Version="6.8.0" />
+    <!-- IdentityModel.Tokens 8.23.0 requests 10.0.2, affected by GHSA-jhxf-6qff-p2jg. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../frontend/dist/index.html" Condition="Exists('../../frontend/dist/index.html')" Link="wwwroot/index.html" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../frontend/dist/assets/*.js;../../frontend/dist/assets/*.css" Link="wwwroot/assets/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="RequireBrowserBuild" BeforeTargets="PrepareForPublish" Condition="!Exists('../../frontend/dist/index.html')">
+    <Error Text="Bygg grensesnittet med npm run build i dotnet/frontend før publisering." />
+  </Target>
+</Project>

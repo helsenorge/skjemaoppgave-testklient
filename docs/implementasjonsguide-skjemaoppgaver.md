@@ -2,8 +2,13 @@
 
 Denne guiden er for aktører som vil bruke testklienten som referanse når de
 bygger en egen integrasjon. Den dekker oppgavebygging, skjemavalg, HelseID,
-innsending og oppfølging av API-kvitteringen. Frontend kan bygges med valgfri
-teknologi; mapping og transport hører hjemme i egen backend.
+innsending og oppfølging av API-kvitteringen.
+
+Velg [JavaScript med Node.js og Express](../README.md) eller
+[C# med .NET 10 og ASP.NET Core](../dotnet/README.md). Begge serverne tilbyr
+[samme lokale API](lokalt-api.md) til hver sin React-klient. I eget system
+kan dere velge brukerflate fritt og gjenbruke mapping og transport i egen
+backend. [Kjørbare eksempler](eksempelkode.md) viser begge språk uten server.
 
 For å bruke selve appen, se [brukerveiledningen](brukerveiledning.md). Guiden
 beskriver repoets implementasjon og anbefalinger, ikke en godkjenning fra NHN.
@@ -74,7 +79,7 @@ testklienten. Lagre bestillingen sammen med domenets utløsende hendelse, og la
 en kontrollert sender håndtere nettverk og kvittering. Mapping kan da testes
 uten nettverk, mens transport kan testes med en lokal testdobbel.
 
-Tre beslutninger må tas eksplisitt av domenet: hvem oppgaven gjelder, hvilken
+Fagsystemet må avgjøre hvem oppgaven gjelder, hvilken
 virksomhet det sendes på vegne av, og hvilket skjema med hvilke språk som skal
 brukes. Ikke la en URL, et virksomhetsnummer eller skjemavalg fra uautorisert
 brukerinput styre API-kallet direkte.
@@ -92,18 +97,18 @@ og betingede krav følger [FHIR Task](https://helsenorge.atlassian.net/wiki/spac
 | --- | --- |
 | Stabil identitet for bestillingen | `identifier[].system = urn:ietf:rfc:3986`, `value = urn:uuid:<UUID>` |
 | Ny oppgave | `status = ready` |
-| Hensikt | `intent = proposal` eller `plan`; plan bare ved direkte tilknytning til helsehjelp |
+| Hensikt | `intent = proposal` eller `plan`. Bruk `plan` bare ved direkte tilknytning til helsehjelp. |
 | Tittel og forklaring | `code.text` (maks 250 tegn), `description` (maks 2000) |
-| Skjematype | `focus.type = Questionnaire`; se identifikatorsystemer nedenfor |
+| Skjematype | `focus.type = Questionnaire` med et av identifikatorsystemene nedenfor |
 | Innbygger | `owner.type = Patient`, `owner.identifier.system = urn:oid:2.16.578.1.12.4.1.4.1`, 11-sifret verdi |
-| Avsender | `requester.type = Organization`, intern referanse til Organization i `contained`; navn maks 250 tegn |
+| Avsender | `requester.type = Organization`, intern referanse til Organization i `contained`, navn maks 250 tegn |
 | Kontaktinformasjon | Eksempelvis `contained[].contact[].purpose.text`, maks 1024 tegn |
-| Svarfrist | `restriction.period.end`; klienten krever dato i fremtiden, sammenlignet med dagens dato i Europe/Oslo |
-| Absolutt frist, valgfri | `restriction.extension[]` med URL `http://helsenorge.no/fhir/StructureDefinition/hn-task-deadline` og `valueDate`; tidligst svarfristen |
+| Svarfrist | `restriction.period.end` må være etter dagens dato i Europe/Oslo |
+| Absolutt frist, valgfri | `restriction.extension[]` med URL `http://helsenorge.no/fhir/StructureDefinition/hn-task-deadline` og `valueDate` tidligst på svarfristen |
 | Tjenesteområde | Én `meta.security` med system `urn:oid:2.16.578.1.12.4.1.1.7618` og avtalt kode 1–6 |
 | Sensitiv avsender, påkrevd når navnet er sensitivt | `meta.security` med system `http://helsenorge.no/fhir/sensitiv-avsender`, kode `1` |
 | Integrert skjemavisning, valgfri | `meta.tag` med system `http://helsenorge.no/fhir/questionnaire-embedding-instructions`, kode `1` |
-| Timer/henvisninger, valgfrie | `basedOn[]` med avtalte Appointment-/ServiceRequest-referanser; utelates for frittstående oppgaver |
+| Timer/henvisninger, valgfrie | `basedOn[]` med avtalte Appointment-/ServiceRequest-referanser. Utelat feltet for frittstående oppgaver. |
 
 Klientens kontroll av 11 siffer verifiserer ikke identitet, digital aktivitet
 eller at verdien er syntetisk. Velg testperson gjennom avtalt testoppsett.
@@ -113,15 +118,15 @@ eller at verdien er syntetisk. Velg testperson gjennom avtalt testoppsett.
 | Identitet | Bruk |
 | --- | --- |
 | `Task.identifier` | Stabil forretningsidentitet. Opprett én gang per logisk bestilling og lagre i eget system. |
-| `Task.id` | Ressurs-ID; Helsenorge bestemmer den ved POST. Ikke bruk en ny lokal ressurs-ID som løsning på en ukjent levering. |
+| `Task.id` | Helsenorge bestemmer ressurs-ID ved POST. Ikke bruk en ny lokal ressurs-ID som løsning på en ukjent levering. |
 | `Bundle.entry.fullUrl` for Task | Intern identitet i collection. Er ikke API-kvitteringen eller en serveradresse. |
 | `Questionnaire.id` og tilhørende `fullUrl` | Identifiserer hver vedlagt definisjon. Alle må være unike i Bundle. |
-| `X-Correlation-ID` | Sporer et HTTP-kall; erstatter ikke bestillingens identitet eller varig leveringskontroll. |
+| `X-Correlation-ID` | Sporer ett HTTP-kall. Behold bestillingens identitet og varig leveringskontroll på tvers av kall. |
 
 Normaliser UUID til samme form ved sammenligning. Store/små bokstaver og
 `urn:uuid:`-prefiks skal ikke skape ulike logiske oppgaver. Klienten krever én
-entydig UUID under forretningsidentifikatorens system; dette er en lokal
-begrensning, ikke et generelt krav om bare én FHIR-identifikator.
+entydig UUID under forretningsidentifikatorens system. Denne lokale
+begrensningen gjelder bare identifikatorer med det aktuelle systemet.
 
 ### Valgfri kontekst
 
@@ -201,21 +206,20 @@ Bundle (type = collection)
   entry[3]: Questionnaire id-en, language en, fullUrl urn:uuid:<id-en>
 ```
 
-Dette er en strukturskisse. [Eksempelgeneratoren](eksempelkode.md) lager komplett
-JSON med faktiske UUID-er. Reglene for klientens collection er:
+Dette er en strukturskisse. [Eksempelgeneratorene](eksempelkode.md) lager komplett
+JSON med faktiske UUID-er. Følg disse reglene når dere bygger en collection.
 
 1. `resourceType = Bundle`, `type = collection` og nøyaktig én Task.
 2. Én eller flere Questionnaire-ressurser, inkludert alle språkversjonene.
 3. Hver Questionnaire har en unik GUID uten URN-prefiks som `id`, `status = active`
    og eventuelt `fullUrl = urn:uuid:<id>` i entry.
-4. Task har `focus.type = Questionnaire`; identifikatorsystemet er
+4. Task har `focus.type = Questionnaire`. Identifikatorsystemet er
    `urn:ietf:rfc:3986`, med verdi `urn:uuid:<id>` som peker til én vedlagt definisjon.
 5. Alle angitte `fullUrl` skal være unike. Collection har ingen `entry.request` eller
-   `entry.response`; hele payloaden sendes til `/oppgave/v1/Bundle`.
+   `entry.response`. Send hele payloaden til `/oppgave/v1/Bundle`.
 
-Referansen velger ikke hvilke vedlegg som skal sendes: **alle definisjonene
-beholdes**, også når Task peker til en annen språkversjon. `language` alene
-beviser ikke at en definisjon er profilriktig eller at Helsenorge kan knytte
+**Behold alle definisjonene**, også når Task peker til en annen språkversjon.
+`language` alene beviser ikke at en definisjon er profilriktig eller at Helsenorge kan knytte
 variantene sammen. Avklar nødvendig SDF-metadata, versjoner, kobling mellom
 språk og valgt inngangsdefinisjon med skjemaforvalter/NHN.
 
@@ -224,21 +228,29 @@ redigering og serialisering. Ikke konstruer en ny Questionnaire ved bare å
 kopiere feltene som er synlige i brukerflaten. Klienten verken oversetter
 skjemaet eller henter preutfylling fra et eksternt FHIR-API.
 
-Lokale grenser: 1 MB samlet payload og 1–100 Questionnaire-ressurser. Andre
+Klienten tillater opptil 1 MB samlet payload og 1–100 Questionnaire-ressurser. Andre
 støtteressurser som egne Bundle-entry støttes ikke. Dette er klientens rammer,
 ikke en generell størrelses- eller ressursbegrensning i Helsenorge.
 
 ## 5. Bygg og valider uten nettverk
 
-[build-payload.mjs](examples/build-payload.mjs) er et kjørbart Node-eksempel som
-mapper domenedata til begge payloadvariantene og bruker repoets validator.
-Importstien under gjelder kode plassert i `docs/examples/`:
+Start med [eksemplene for generering og validering](eksempelkode.md) i valgt
+språk. Deretter kan dere koble til egen bestilling som vist nedenfor.
+`bestilling` representerer domenedataene deres. Lagre oppgave-ID-en når dere
+oppretter bestillingen. Velg `blankettnummer` eller `skjema-id` for katalogen,
+eller legg ved alle språkversjoner i en Bundle.
+
+### JavaScript med Node.js
+
+Importstiene gjelder kode i `docs/examples/`. Bruk `undefined` når dere utelater
+`youthAccess` etter bekreftet alder utenfor aldersgruppen. Funksjonen
+[buildPayload](examples/build-payload.mjs) bygger hele payloaden og validerer den.
 
 ```javascript
 import { buildPayload } from './build-payload.mjs';
 
-const result = buildPayload({
-  businessId: bestilling.oppgaveUuid, // Lagret én gang for denne bestillingen
+const input = {
+  businessId: bestilling.oppgaveUuid,
   recipient: bestilling.testperson,
   senderName: bestilling.avsender,
   title: bestilling.tittel,
@@ -248,45 +260,105 @@ const result = buildPayload({
   youthAccess: bestilling.innsynskode,
   outsideYouthAgeRange: bestilling.utenforAldersgruppen,
   intent: bestilling.hensikt,
-  basedOn: bestilling.kontekst         // Kan utelates helt
-}, {
+  basedOn: bestilling.kontekst         // Liste eller undefined
+};
+const source = {
   mode: 'catalog',
-  kind: 'blankettnummer',              // Alternativ: 'skjema-id'
+  kind: 'blankettnummer',
   value: bestilling.skjemareferanse
-});
+};
 
-if (!result.valid) {
-  // Presenter result.issues for autorisert operatør. Ikke send.
-}
+const result = buildPayload(input, source);
+if (!result.valid) throw new Error('Rett valideringsfeilene i result.issues.');
 ```
 
-For vedlagte språkversjoner bruker samme funksjon denne kilden:
+For vedlegg erstatter dere `const source` med følgende kode. Variablene
+`bokmalJson`, `nynorskXml` og `engelskJson` inneholder filene som tekst.
 
 ```javascript
+import { importQuestionnaires } from '../../server/fhir.js';
+
 const source = {
   mode: 'bundle',
-  questionnaires: [bokmal, nynorsk, engelsk], // Ferdige, avtalte definisjoner
-  focusId: bokmal.id
+  questionnaires: importQuestionnaires([bokmalJson, nynorskXml, engelskJson]),
+  focusId: bestilling.valgtSkjemaId
 };
-const result = buildPayload(domenedata, source);
 ```
 
-Eksemplet utfører ingen nettverkskall. Validatoren dekker FHIR R4-grunnstruktur
-og utvalgte Helsenorge-regler; full SDF-profil og terminologi er ikke validert.
-En lokal `valid: true` må ikke brukes som bevis på ekstern API-aksept.
+### C# med .NET
 
-For andre språk, inkludert C#/.NET: bruk samme feltmapping og kontroller
-serialisert JSON mot [validatoren](eksempelkode.md) eller testklientens import.
-Med Firely må R4-modellen serialiseres med en FHIR-serializer. Vanlig
-objektserialisering av en SDK-modell er ikke i seg selv FHIR JSON. Se
-[Firelys serialisering](https://docs.fire.ly/projects/Firely-NET-SDK/en/latest/parsing/serialization.html).
+Legg til en [prosjektreferanse til Testklient.Api](../dotnet/examples/Example/Example.csproj).
+[QuestionnaireTaskBuilder](../dotnet/src/Testklient.Api/QuestionnaireTaskBuilder.cs)
+tar imot oppgave-ID som `Guid`, svarfrist som `DateOnly` og eventuelle
+kontekstreferanser som `JsonArray`. `YouthAccess` og `BasedOn` kan være `null`.
+
+```csharp
+using System.Text.Json.Nodes;
+using Testklient;
+
+var fhir = new FhirService(TimeProvider.System);
+var builder = new QuestionnaireTaskBuilder(fhir);
+var input = new QuestionnaireTaskInput(
+    BusinessId: bestilling.OppgaveUuid,
+    Recipient: bestilling.Testperson,
+    SenderName: bestilling.Avsender,
+    Title: bestilling.Tittel,
+    Description: bestilling.Beskrivelse,
+    DueDate: bestilling.Svarfrist,
+    AreaCode: bestilling.Tjenesteomrade,
+    YouthAccess: bestilling.Innsynskode,
+    OutsideYouthAgeRange: bestilling.UtenforAldersgruppen,
+    Intent: bestilling.Hensikt,
+    BasedOn: bestilling.Kontekst);
+QuestionnaireSource source = new CatalogSource("blankettnummer", bestilling.Skjemareferanse);
+
+var result = builder.Build(input, source);
+if (!result.Valid) throw new InvalidOperationException("Rett valideringsfeilene i result.Issues.");
+```
+
+For vedlegg erstatter dere linjen med `CatalogSource` før kallet til `Build`.
+`ValgtSkjemaId` er en `Guid` som svarer til `id` på en av definisjonene.
+
+```csharp
+var forms = fhir.ImportQuestionnaires(new JsonArray(bokmalJson, nynorskXml, engelskJson));
+QuestionnaireSource source = new BundleSource(forms, bestilling.ValgtSkjemaId);
+```
+
+`result.Payload` er et `JsonObject` og kan skrives med `ToJsonString()`. Bruker
+dere Firelys R4-modeller i eget system, må dere bruke en
+[FHIR-serializer](https://docs.fire.ly/projects/Firely-NET-SDK/en/latest/parsing/serialization.html)
+for å få korrekt FHIR JSON.
+
+### Hva valideringen dekker
+
+Har dere allerede en komplett Task eller Bundle i JSON eller FHIR XML, bruker
+dere `importTask(text)` i JavaScript eller `fhir.Import(text)` i C# før
+validering. Håndter feil fra import og bygging. Ugyldige ID-er eller vedlegg
+kan utløse unntak før dere får en liste med valideringsfeil.
+
+Begge implementasjonene kontrollerer FHIR R4-grunnstruktur og utvalgte
+Helsenorge-regler lokalt. Parserne kan gi ulike feilmeldinger. Ingen av dem
+validerer full SDF-profil og terminologi eller bekrefter ekstern API-aksept.
 
 ## 6. Innsending fra egen backend
 
 Bruk [HelseID-veiledningen](helseid.md) for registrering, virksomhet, token,
-DPoP og miljø. Følgende viser forbindelsen mellom deres mapper og repoets
-transport. Det er et integrasjonsutdrag; variablene `bestilling`, `result`, `client` og
-`leveringslager` leveres av egen applikasjon.
+DPoP og miljø. Utdragene bygger videre på `input` og `result` fra del 5 og
+viser hvordan egen backend kan sende en Task eller en hel Bundle til Test02.
+Transportmetodene gjør reelle HTTP-kall. Bruk en lokal testdobbel i enhetstester.
+
+Før innsending må dere autorisere operatøren, bekrefte testdata og knytte
+`client` til den godkjente virksomheten. Bruk samme innhold og tilkobling
+gjennom hele forsøket. `leveringslager` er pseudokode for deres egen varige
+lagring. Reservasjonen må være atomisk og stoppe forsøket hvis bestillingen
+allerede er under sending, er akseptert eller har uavklart leveringsstatus.
+
+### JavaScript med Node.js
+
+Opprett én klient per konfigurasjon med `createHelseIdClient` fra
+[server/auth.js](../server/auth.js). Et direkte kall uten argumenter leser
+miljøvariablene. Testklienten bruker også
+[connection-settings.js](../server/connection-settings.js) for lagret TTT-oppsett.
 
 ```javascript
 import { randomUUID } from 'node:crypto';
@@ -294,46 +366,80 @@ import { businessIdentifier } from '../../shared/task.js';
 import { taskFrom } from '../../shared/payload.js';
 import { validateResource } from '../../server/fhir.js';
 
-const payload = result.payload;
-const issues = validateResource(payload, bestilling.utenforAldersgruppen);
+const payload = structuredClone(result.payload);
+const issues = validateResource(payload, input.outsideYouthAgeRange);
 if (issues.some(i => i.severity === 'error')) throw new Error('Ugyldig oppgave');
 
+const task = taskFrom(payload);
+if (task.owner.identifier.value === '00000000000' ||
+    task.focus.identifier.value === 'DEMO-BLANKETT') throw new Error('Bytt ut eksempeldata');
+
 const environment = 'test02';
-const businessId = businessIdentifier(taskFrom(payload));
+const key = { virksomhet: bestilling.virksomhetId, environment, businessId: businessIdentifier(task) };
 const correlationId = randomUUID();
 
-// Egen varig, atomisk reservasjon må skje før HTTP-kallet.
-await leveringslager.reserver({ businessId, environment, correlationId });
+await leveringslager.reserver(key, correlationId);
 try {
-  // Navnet sendTask gjelder også en komplett collection-Bundle.
   const receipt = await client.sendTask(payload, correlationId, environment);
-  await leveringslager.registrerResultat({ businessId, environment, receipt });
+  await leveringslager.registrerResultat(key, receipt);
 } catch (error) {
-  // Behold reservasjonen ved ukjent utfall; ingen automatisk ny POST.
-  await leveringslager.registrerUavklart({ businessId, environment, correlationId });
+  await leveringslager.registrerUavklart(key, correlationId);
   throw error;
 }
 ```
 
-`leveringslager` er pseudokode for deres varige lagring, ikke en modul i repoet.
-Håndter også feil under lagring og prosesskrasj som uavklarte forsøk. En feil
-ved tokenhenting kan klassifiseres som «ikke sendt» når dere faktisk vet at
-API-kallet aldri startet.
+### C# med .NET
 
-Klienten opprettes én gang per konfigurasjonskontekst med
-`createHelseIdClient` fra [server/auth.js](../server/auth.js). Normal serveroppstart
-bruker [connection-settings.js](../server/connection-settings.js), som også leser
-lagret TTT-oppsett. Et direkte `createHelseIdClient()`-kall leser bare miljøet.
-Ved egen prosess må dere også ta stilling til proxy, nøkkellagring og token-cache.
+Bruk en [IHelseIdClient](../dotnet/src/Testklient.Api/HelseIdClient.cs) per
+konfigurasjon. [HelseIdClientFactory](../dotnet/src/Testklient.Api/ConnectionSettings.cs)
+oppretter klienten med `Create(options)`. Se [Program.cs](../dotnet/src/Testklient.Api/Program.cs)
+for oppsett av `HttpClient` med tidsavbrudd, begrenset svarstørrelse og
+automatisk omdirigering slått av. Ved redigerbart TTT-oppsett bruker
+testklienten `settings.Begin(connectionRevision)` for å binde forsøket til
+oppsettet operatøren bekreftet.
 
-`sendTask` er en transportmetode, ikke en komplett sikker innsendingsgrense.
-Den gjør ikke lokal FHIR-validering, operatørautorisasjon, testdatabekreftelse
-eller varig duplikatkontroll. Testklientens [server/app.js](../server/app.js)
-legger på lokale kontroller. Aktørens backend må håndtere tilsvarende ansvar.
+```csharp
+var payload = result.Payload.DeepClone();
+var issues = fhir.Validate(payload, input.OutsideYouthAgeRange);
+if (issues.Any(i => i.Severity == "error")) throw new InvalidOperationException("Ugyldig oppgave");
+
+var task = TaskRules.TaskFrom(payload);
+if (task.Text("owner", "identifier", "value") == "00000000000" ||
+    task.Text("focus", "identifier", "value") == "DEMO-BLANKETT")
+    throw new InvalidOperationException("Bytt ut eksempeldata");
+
+const string environment = "test02";
+var businessId = TaskRules.BusinessIdentifier(task)
+    ?? throw new InvalidOperationException("Oppgave-ID mangler");
+var key = (bestilling.VirksomhetId, environment, businessId);
+var correlationId = Guid.NewGuid().ToString("D");
+
+await leveringslager.Reserver(key, correlationId);
+try
+{
+    var receipt = await client.SendTask(payload, correlationId, environment);
+    await leveringslager.RegistrerResultat(key, receipt);
+}
+catch
+{
+    await leveringslager.RegistrerUavklart(key, correlationId);
+    throw;
+}
+```
+
+Begge eksemplene overlater klassifisering av kvitteringen til leveringslageret.
+Følg reglene i [del 7](#7-kvittering-og-varig-leveringskontroll), også når
+transportmetoden returnerer uten unntak. Behold reservasjonen ved uavklart
+levering, lagringsfeil eller prosesskrasj. Ved feil under tokenhenting kan dere
+registrere «ikke sendt» hvis dere vet at kallet til Oppgave API aldri startet.
+
+Se [server/app.js](../server/app.js) og [Program.cs](../dotnet/src/Testklient.Api/Program.cs)
+for kontrollene som testklienten gjør før transport. I egen prosess må dere
+også håndtere proxy, nøkkellagring og mellomlagring av token.
 
 ### HTTP-kontrakten på utsiden
 
-Dette er en lesemal, med plassholdere i stedet for autentiseringsmateriale:
+Lesemalen bruker plassholdere for autentiseringsmateriale.
 
 ```http
 POST /oppgave/v1/Bundle HTTP/1.1
@@ -365,8 +471,15 @@ Helsenorge. Den hører bare til [det lokale API-et](lokalt-api.md).
 Oppgave API beskriver `201 Created` ved opprettelse. Undersøk hele responsen og
 avklart kontrakt for valgt operasjon. Ikke anta at enhver `2xx` inneholder en
 Task eller at en collection-respons kan tolkes som en transaction-response.
-Klientens transport returnerer `ok`, `status`, `body`, `location`,
-`correlationId`, `environment`, `receivedAt` og `deliveryUnknown`.
+Begge transportene bekrefter opprettelse bare ved `201` med en ikke-tom
+`Location`. Andre `2xx`, `408` og `5xx` gir uavklart leveringsstatus. Ved
+nettverksbrudd kan transporten i stedet kaste en feil med kode `delivery_unknown`.
+
+| Kvittering | JavaScript | C# (`SubmissionResult`) |
+| --- | --- | --- |
+| Opprettelse og leveringsstatus | `ok`, `deliveryUnknown` | `Ok`, `DeliveryUnknown` |
+| HTTP-svar | `status`, `location`, `body` | `Status`, `Location`, `Body` |
+| Sporing | `correlationId`, `environment`, `receivedAt` | `CorrelationId`, `Environment`, `ReceivedAt` |
 
 HTTP-feil kan være OperationOutcome, OAuth-JSON eller ren tekst. Håndter dem
 som data med begrenset størrelse. Responsbody kan inneholde sensitivt innhold
@@ -374,7 +487,7 @@ og bør ikke ukritisk havne i logger eller et offentlig issue.
 
 ### Forslag til lokale leveringstilstander
 
-Dette er lokale tilstander i aktørens løsning, **ikke** nye verdier for `Task.status`:
+Lagre disse tilstandene lokalt i aktørens løsning. La `Task.status` være uendret.
 
 ```mermaid
 stateDiagram-v2
@@ -420,7 +533,7 @@ metadata. Mottakerens kø, sertifikat, meldingsbehandling, kvittering og faglige
 oppfølging må avklares og implementeres separat. **Ingen AMQP-mottaker eller
 visning av innkommende QuestionnaireResponse finnes i testklienten.**
 
-Begrenset innbyggertilgang til kopi er et annet valgfritt input-element:
+Begrenset innbyggertilgang til kopi er et annet valgfritt input-element.
 `type.coding` bruker `http://helsenorge.no/fhir/task-input`, kode
 `AccessibilityToResponse`, og `valueCoding` bruker
 `http://ehelse.no/fhir/ValueSet/AccessibilityToResponse`, kode `3`.
@@ -434,21 +547,29 @@ til skjemaer som fylles ut i Helsenorge.
 
 ## 9. Finn frem i kildekoden
 
-| Ansvar | Kilde og hvordan den kan brukes |
-| --- | --- |
-| Task-grunnstruktur, identiteter, lokale regler | [shared/task.js](../shared/task.js) |
-| Collection, språkvedlegg og referanser | [shared/payload.js](../shared/payload.js) |
-| Komplett mapper fra domenedata | [docs/examples/build-payload.mjs](examples/build-payload.mjs) |
-| JSON/XML-import og R4-validering | [server/fhir.js](../server/fhir.js) |
-| Fast valg av testendepunkt | [shared/environments.js](../shared/environments.js) |
-| Registrert HelseID-klient, DPoP og transport | [server/helseid.js](../server/helseid.js) |
-| Test-token-tjenesten | [server/test-token.js](../server/test-token.js) |
-| Valg av autentiseringsmodus | [server/auth.js](../server/auth.js) |
-| Lokal lagring av TTT-oppsett | [server/connection-settings.js](../server/connection-settings.js) |
-| Sesjon, CSRF, validering før send og lokal duplikatsperre | [server/app.js](../server/app.js) |
-| Synlig skjemavalg og kontroll av vedlegg | [src/FormSource.jsx](../src/FormSource.jsx) |
-| Oppsummering av faktisk payload | [src/SubmissionSummary.jsx](../src/SubmissionSummary.jsx) |
-| Testgrunnlag | [tests](../tests), [testplan](testplan.md) og [verifisering](verifisering.md) |
+| Ansvar | JavaScript med Node.js | C# med .NET |
+| --- | --- | --- |
+| Generering og validering fra kommandolinjen | [generate.mjs](examples/generate.mjs) og [validate.mjs](examples/validate.mjs) | [Example/Program.cs](../dotnet/examples/Example/Program.cs) |
+| Fra domenedata til Task eller Bundle | [build-payload.mjs](examples/build-payload.mjs) | [QuestionnaireTaskBuilder.cs](../dotnet/src/Testklient.Api/QuestionnaireTaskBuilder.cs) |
+| Identiteter og lokale Task-regler | [shared/task.js](../shared/task.js) | [TaskRules.cs](../dotnet/src/Testklient.Api/TaskRules.cs) |
+| Collection, språkvedlegg og referanser | [shared/payload.js](../shared/payload.js) | [QuestionnaireTaskBuilder.cs](../dotnet/src/Testklient.Api/QuestionnaireTaskBuilder.cs) og [TaskRules.cs](../dotnet/src/Testklient.Api/TaskRules.cs) |
+| JSON/XML-import og R4-validering | [server/fhir.js](../server/fhir.js) | [FhirService.cs](../dotnet/src/Testklient.Api/FhirService.cs) |
+| Valg av testendepunkt | [shared/environments.js](../shared/environments.js) | [Configuration.cs](../dotnet/src/Testklient.Api/Configuration.cs) |
+| Registrert HelseID-klient, DPoP og transport | [server/helseid.js](../server/helseid.js) | [HelseIdClient.cs](../dotnet/src/Testklient.Api/HelseIdClient.cs) |
+| Test-token-tjenesten | [server/test-token.js](../server/test-token.js) | [HelseIdClient.cs](../dotnet/src/Testklient.Api/HelseIdClient.cs) |
+| Valg av autentiseringsmodus | [server/auth.js](../server/auth.js) | [Configuration.cs](../dotnet/src/Testklient.Api/Configuration.cs) |
+| Lokal lagring av TTT-oppsett | [server/connection-settings.js](../server/connection-settings.js) | [ConnectionSettings.cs](../dotnet/src/Testklient.Api/ConnectionSettings.cs) |
+| Sesjon, CSRF, validering før innsending og lokal duplikatsperre | [server/app.js](../server/app.js) | [Program.cs](../dotnet/src/Testklient.Api/Program.cs) og [LocalSecurity.cs](../dotnet/src/Testklient.Api/LocalSecurity.cs) |
+| Skjemavalg og vedlegg | [FormSource.jsx](../src/FormSource.jsx) | [FormSource.tsx](../dotnet/frontend/src/FormSource.tsx) |
+| Oppsummering før innsending | [SubmissionSummary.jsx](../src/SubmissionSummary.jsx) | [SubmissionSummary.tsx](../dotnet/frontend/src/SubmissionSummary.tsx) |
+| Automatiserte tester | [tests](../tests) | [MSTest](../dotnet/tests/Testklient.Tests) og [Vitest](../dotnet/frontend/src/task.test.ts) |
+
+Begge React-klientene bruker [felles skjemaregler](../shared/payload.js).
+I .NET-varianten gir [task.ts](../dotnet/frontend/src/task.ts) reglene et
+typet grensesnitt. [Redux Toolkit](../dotnet/frontend/src/store.ts)
+håndterer utkastet og valgt testmiljø.
+[Testplanen](testplan.md) og [verifisering](verifisering.md)
+beskriver hvordan dere kan kontrollere løsningen.
 
 Koden er [MIT-lisensiert](../LICENSE). Behold lisens- og opphavsrettsteksten ved
 viderebruk. Avhengigheter har egne lisenser. Testklienten er ingen ferdig
@@ -458,7 +579,8 @@ produksjonsplattform for en helseaktør.
 
 1. Avklar brukstilfelle, innholdseier, skjemakilde, språk, virksomhet, mottakere
    og ansvar for skjemasvar i [oppkoblingssjekklisten](sjekkliste-oppkobling-oppgave-api.md).
-2. Bygg og test domenemapping med syntetiske data. Kontroller begge varianter,
+2. Bruk [eksemplene i JavaScript eller C#](eksempelkode.md) til å bygge og teste
+   domenemapping med syntetiske data. Kontroller begge varianter,
    valgfrie kontekstreferanser og at alle vedlegg bevares.
 3. Implementer autorisasjon, nøkkellager, virksomhetsskille, varig utboks og
    håndtering av kvitteringer og ukjent levering i egen backend.

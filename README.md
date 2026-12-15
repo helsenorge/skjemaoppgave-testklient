@@ -6,7 +6,20 @@ Oppgaven kan være **frittstående**. Referanser til én eller flere timer (`App
 
 Innbyggeren åpner oppgaven og fyller ut selve skjemaet i Helsenorges skjemautfyller. **Mottak av skjemasvar via AMQP støttes ikke foreløpig.** Klienten viser API-kvitteringen for oppgaveinnsending.
 
-Grensesnitt, React/Node-mal, NHN-farger, feltredigering, tilkoblingsoppsett og innsendingshistorikk er videreført fra testklientene for eksterne skjemaoppgaver og informasjonsoppgaver.
+## Velg teknologi
+
+Velg **JavaScript og Node.js** eller **C# og .NET 10**. Klientene har egne React-prosjekter med samme arbeidsflyt for import, validering, HelseID, DPoP og innsending av Task og Bundle. Start én av dem.
+
+| | JavaScript | C# |
+| --- | --- | --- |
+| Server | [Node.js og Express](server/app.js) | [ASP.NET Core og Firely](dotnet/README.md) |
+| Grensesnitt | [React 19, JavaScript og CSS](src/main.jsx) | [React 19, streng TypeScript, Redux Toolkit og Sass](dotnet/frontend/src/App.tsx) |
+| Bygg og tester | Vite 8, Node Test Runner og Playwright | Vite 8, TypeScript 7, Vitest 5, MSTest og Playwright |
+| Lokal adresse | http://localhost:3020 | http://localhost:3021 |
+| Bygg oppgaver i egen kode | [JavaScript-eksempel](docs/examples/) | [QuestionnaireTaskBuilder](dotnet/src/Testklient.Api/QuestionnaireTaskBuilder.cs) |
+| Lokal konfigurasjon | [.env.example](.env.example) → `.env` | [dotnet/.env.example](dotnet/.env.example) → `dotnet/.env` |
+
+Vil du bare lage eller validere FHIR-filer i egen kode? Følg [de kjørbare eksemplene](docs/eksempelkode.md). Da trenger du bare verktøyene for språket du velger.
 
 ## Dokumentasjon
 
@@ -28,15 +41,33 @@ klientens funksjoner fra det som må bekreftes med NHN i eget testoppsett.
 
 ## Start
 
-Node.js 22.19+ (anbefalt 24 LTS):
+Kjør fra prosjektroten. Begge grensesnittene bygges med Node.js 22.19 eller nyere (anbefalt 24 LTS). Velg kommandoene for klienten du vil bruke.
+
+### JavaScript og Node.js
 
 ```sh
 npm ci --ignore-scripts
 npm run dev
 ```
 
-Åpne **http://localhost:3020**. For bygget grensesnitt: `npm run build` og `npm start`.
-Ingen hemmeligheter trengs for å opprette, importere, redigere, validere og eksportere oppgaver. Serveren binder til loopback for én lokal operatør. Ved ekstern utviklingsmaskin brukes SSH-tunnel; klienten har ingen operatørinnlogging for offentlig drift.
+Åpne **http://localhost:3020**. Du kan også kjøre `npm run build` og deretter `npm start`.
+
+### C# og .NET
+
+Installer .NET 10 SDK. Denne varianten har sin egen låsefil og sitt eget bygg i `dotnet/frontend/`.
+
+```sh
+npm --prefix dotnet/frontend ci --ignore-scripts
+npm run build:dotnet
+dotnet restore dotnet/Testklient.slnx --locked-mode
+npm run start:dotnet
+```
+
+Åpne **http://localhost:3021**. Startkommandoen kjører `dotnet run --project dotnet/src/Testklient.Api --no-restore`. ASP.NET Core leverer både grensesnittet og API-et. Se [.NET-veiledningen](dotnet/README.md) for kjøring uten Node.js på målmaskinen.
+
+### Prøv lokalt
+
+Begge variantene lar deg opprette, importere, redigere, validere og eksportere oppgaver uten hemmeligheter. Serveren binder til loopback for én lokal operatør. Bruk SSH-tunnel ved ekstern utviklingsmaskin. Klienten har ingen operatørinnlogging for offentlig drift.
 
 ## Bruk
 
@@ -65,9 +96,11 @@ Ungdom under 16 år kan foreløpig ikke selv motta eller utføre skjemaoppgaver,
 
 ## Tilkobling
 
-**Tilkobling** støtter HelseID Test-token-tjenesten (TTT), som i referanseklientene. Oppgi egen TTT-API-nøkkel og testvirksomhet. Standard audience er `nhn:helsenorge.eksternapi`, scope er `nhn:helsenorge.eksternapi/Oppgave`. TTT-token gir ikke i seg selv virksomheten tilgang i Helsenorge. Nøkkelen lagres lokalt i `secrets/connection.json` og returneres ikke til nettleseren.
+**Tilkobling** støtter HelseID Test-token-tjenesten (TTT), som i referanseklientene. Oppgi egen TTT-API-nøkkel og testvirksomhet. Standard audience er `nhn:helsenorge.eksternapi`, scope er `nhn:helsenorge.eksternapi/Oppgave`. TTT-token gir ikke i seg selv virksomheten tilgang i Helsenorge. Nøkkelen lagres lokalt i `secrets/connection.json` for Node.js eller `dotnet/secrets/connection.json` for .NET og returneres ikke til nettleseren.
 
-Registrert HelseID-klient med `client_credentials`, `private_key_jwt` og DPoP kan konfigureres i `.env` fra `.env.example`. Nøkler og token blir på serveren. Test01 bruker `https://eksternapi.hn.test.nhn.no`, Test02 (standard) bruker `https://eksternapi.hn2.test.nhn.no`.
+Registrert HelseID-klient med `client_credentials`, `private_key_jwt` og DPoP kan konfigureres i den valgte serverens `.env`-fil. Nøkler og token blir på serveren. Test01 bruker `https://eksternapi.hn.test.nhn.no`, Test02 (standard) bruker `https://eksternapi.hn2.test.nhn.no`.
+
+**Serverne deler ikke økter eller duplikatsperrer.** Avklar alltid ukjent levering før du prøver igjen, også om du bytter server.
 
 Innsending er eksplisitt, til faste testendepunkter. Feil, OperationOutcome, Location og korrelasjons-ID vises i responsen. Ved ukjent levering eller akseptert innsending sperres samme Task-identifikator i samme miljø og serverøkt, også ved bytte mellom Task og Bundle. Økten varer 30 minutter. Ved manglende svar fra lokalserveren sperrer også nettleserfanen for nytt forsøk. Omlasting fjerner fanens sperre, og serverens reservasjon avhenger av hvor langt forespørselen kom.
 
@@ -83,12 +116,24 @@ npx playwright install chromium
 npm run test:ui
 ```
 
+Kjør også følgende for .NET etter installasjon og bygg som vist over.
+Nettlesertestene og testen av filutveksling bruker også npm-avhengighetene i prosjektroten.
+
+```sh
+npm --prefix dotnet/frontend test
+dotnet build dotnet/Testklient.slnx --no-restore
+dotnet test dotnet/Testklient.slnx --no-build
+npm run test:interop
+npm run test:ui:dotnet
+```
+
 Med installert Chromium på Linux kan `PLAYWRIGHT_EXECUTABLE=/usr/bin/chromium npm run test:ui` brukes. Testene bruker lokale mock-servere og syntetiske oppgaver. Ingen oppgave sendes til Helsenorge av testene. Reell HelseID-tilkobling, API-aksept og tilgjengelige språkversjoner må verifiseres med avtalt testoppsett. HTTP 201 alene bekrefter ikke at skjemaet er fylt ut.
 
 Se [dokumentasjonsoversikten](docs/README.md), [lokale testscenarioer](docs/testplan.md), [verifisering](docs/verifisering.md) og [sikkerhet](SECURITY.md).
 
 ## Opphav og referanser
 
+- .NET-serveren er tilpasset fra [Helsenorges testklient for informasjonsoppgaver](https://github.com/helsenorge/informasjons-oppgave-testklient/tree/88ec3df516dd5545636a98b792459f6af9776212/dotnet) under [MIT-lisensen](LICENSE).
 - Hovedmal: [helgaarm/ekstern-skemaoppgave-testklient](https://github.com/helgaarm/ekstern-skemaoppgave-testklient), commit `2e14bd32fe78a944d6e6fdea42beb2b510ee2eee`.
 - Felles mal og tilkoblingsflyt: [helgaarm/informasjons-oppgave-testklient](https://github.com/helgaarm/informasjons-oppgave-testklient), commit `034c20fcb7b0c0794fd1e7c46a6bf774ca6739ca`.
 - [FHIR Task](https://helsenorge.atlassian.net/wiki/spaces/HELSENORGE/pages/742948883), [Task.input](https://helsenorge.atlassian.net/wiki/spaces/HELSENORGE/pages/872415248), [Oppgave API](https://helsenorge.atlassian.net/wiki/spaces/HELSENORGE/pages/2109734913), [skjemaressurser](https://helsenorge.atlassian.net/wiki/spaces/HELSENORGE/pages/1008369665). Collection-varianten inkluderer alle vedlagte språkversjoner.

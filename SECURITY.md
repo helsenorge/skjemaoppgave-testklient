@@ -28,6 +28,9 @@ Hvis en hemmelighet er publisert, sperr eller roter den hos utstederen først. S
 
 Kontroller [sikkerhetsinnstillingene](https://github.com/helsenorge/skjemaoppgave-testklient/settings/security_analysis) etter overføring eller ved opprettelse av en kopi. Behold Secret scanning, Push protection, Dependabot alerts, Dependabot security updates og Private vulnerability reporting aktivert. Innstillingene følger ikke automatisk med kildefilene.
 
-Behold [grenreglene](https://github.com/helsenorge/skjemaoppgave-testklient/settings/rules) for `main`. Krev pull request, oppdatert gren og grønne GitHub Actions-jobber for CI (`test`) og CodeQL (`analyze`). Oppdater reglene samtidig hvis jobbene får nye navn. Blokker sletting og tvungen overskriving av grenen.
+Behold de to separate [regelsettene for `main`](https://github.com/helsenorge/skjemaoppgave-testklient/settings/rules).
+
+- **Protect main** gjelder alle uten unntak. Krev pull request, oppdatert gren, løste gjennomgangstråder og grønne jobber for CI (`test`) og CodeQL (`analyze`). CodeQL skal også blokkere fletting ved nye feil eller sikkerhetsfunn med høy eller kritisk alvorlighetsgrad. Blokker direkte push, tvungen overskriving og sletting. Oppdater reglene samtidig hvis jobbene får nye navn.
+- **Require independent review on main** krever én godkjenning fra en annen person med minst skrivetilgang. Forkast utdaterte godkjenninger og krev at en annen enn den som sist pushet endringer, godkjenner dem. Gi kun **Admin** og **Maintain** unntak for dette regelsettet, med valget **For pull requests only**.
 
 Under [Actions](https://github.com/helsenorge/skjemaoppgave-testklient/settings/actions) skal standardtilgangen være lesetilgang uten rett til å godkjenne pull requests. Bruk full commit-SHA for eksterne Actions. Kontroller endringer i arbeidsflyter, avhengigheter og skript før du godkjenner kjøring fra eksterne forks. Bare CodeQL-jobben får `security-events: write` for å levere analysen.
