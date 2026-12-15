@@ -9,6 +9,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # CodeQL reads the same versioned configuration in init and analyze.
+    groups:
+      codeql-actions:
+        applies-to: version-updates
+        patterns:
+          - "github/codeql-action/*"
+      codeql-security:
+        applies-to: security-updates
+        patterns:
+          - "github/codeql-action/*"
   - package-ecosystem: npm
     directories:
       - /
