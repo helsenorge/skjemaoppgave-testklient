@@ -54,12 +54,19 @@ async function fixture(t, dev, withDependency = false) {
     'node_modules/browser-dependency/index.js': 'export const dependency = "dependency-fixture";',
     'dist/index.html': '<div>built-fixture</div>',
     'dist/assets/main.js': 'console.log("built-script");',
+    'dist/assets/main.css': 'body { color: black; }',
+    'dist/assets/main.js.map': marker,
+    'dist/assets/connection.json': marker,
+    'dist/exports/task.xml': marker,
     '.env': marker,
     '.env.local': marker,
     '.git/config': marker,
     'secrets/connection.json': JSON.stringify({ apiKey: marker }),
     'server/internal.js': `export const secret = "${marker}";`,
     'src/private.pem': marker,
+    'src/connection.json': JSON.stringify({ apiKey: marker }),
+    'src/private.jwks.json': JSON.stringify({ keys: [marker] }),
+    'shared/exports/task.xml': marker,
     'public/accidental-key.txt': marker,
   })) {
     const target = path.join(root, file);
@@ -101,7 +108,8 @@ test('development serves browser modules but never private files, raw imports or
   assert.ok(!dependencyBody.includes(marker));
   assert.equal(dependency.headers.get('access-control-allow-origin'), null);
   const privatePaths = ['.env', '.env.local', '.git/config', 'secrets/connection.json',
-    'server/internal.js', 'src/private.pem', 'public/accidental-key.txt'];
+    'server/internal.js', 'src/private.pem', 'src/connection.json', 'src/private.jwks.json',
+    'shared/exports/task.xml', 'public/accidental-key.txt'];
   for (const file of privatePaths) {
     const paths = [`/${file}`, `/@fs/${path.join(root, file).replaceAll('\\', '/')}`];
     for (const route of paths) for (const suffix of ['', '?raw', '?url', '?import']) {
@@ -135,7 +143,13 @@ for (const dev of [true, false]) test(`${dev ? 'development' : 'built'} assets r
   assert.match(response.headers.get('content-security-policy'), /object-src 'none';/);
   if (!dev) {
     assert.ok(!(response.headers.get('content-security-policy').includes('unsafe-inline')));
-    for (const file of ['/secrets/connection.json', '/.env', '/server/internal.js']) {
+    for (const file of ['/', '/index.html', '/assets/main.css']) {
+      const allowed = await fetch(url + file);
+      assert.equal(allowed.status, 200, file);
+      await allowed.arrayBuffer();
+    }
+    for (const file of ['/secrets/connection.json', '/.env', '/server/internal.js',
+      '/assets/main.js.map', '/assets/connection.json', '/exports/task.xml']) {
       const blocked = await fetch(url + file);
       assert.equal(blocked.status, 404);
       assert.ok(!(await blocked.text()).includes(marker));

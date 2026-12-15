@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Rapporter en sårbarhet privat
+    url: https://github.com/helsenorge/skjemaoppgave-testklient/security/advisories/new
+    about: Meld sikkerhetsproblemer til vedlikeholderne. Bruk bare syntetiske eksempler.
