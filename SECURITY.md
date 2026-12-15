@@ -6,7 +6,7 @@ Serveren binder til loopback og er laget for én lokal operatør. Den har ingen 
 
 `.env`, `secrets/`, nøkkelfiler og testresultater skal ikke legges i Git. Nøkler lagres kun på serveren. Token ligger i minnet; tilkoblingsstatus eksponerer ikke nøkler eller token. Oppgaveutkast lagres ikke automatisk i localStorage eller database. Kontroller FHIR-filer, API-responser og skjermbilder før deling.
 
-Alle lokale POST-kall krever sesjon og CSRF-token. Vertsnavn/origin kontrolleres, og serveren bruker faste testendepunkter. API-mål eller HTTP-requester i en importert Bundle kan ikke brukes til vilkårlige nettverkskall.
+Alle lokale POST-kall krever sesjon, CSRF-token og samsvar mellom `Origin` og adressen som kalles. Bruk samme protokoll, vertsnavn og port gjennom hele økten. Serveren bruker faste testendepunkter. Se [lokalt API](docs/lokalt-api.md) for detaljer.
 
 Sperre mot gjentatt innsending er lokal til sesjon og testområde, ikke varig idempotens. Ved tapt svar eller omstart må tidligere levering avklares i Helsenorge før ny innsending.
 
@@ -22,10 +22,12 @@ Den vedlikeholdte versjonen er siste versjon på `main`. Dette er en testklient 
 
 Bruk [GitHubs private sårbarhetsrapportering](https://github.com/helsenorge/skjemaoppgave-testklient/security/advisories/new) med syntetisk reproduksjon og berørt commit/versjon. Ikke publiser nøkler, token eller personopplysninger i offentlige issues. Hvis rapporteringsfunksjonen ikke er tilgjengelig, kontakt vedlikeholderen privat.
 
-Hvis en hemmelighet er publisert: sperr eller roter den hos utstederen først. Sletting i en ny commit fjerner ikke verdien fra historikk eller eksisterende kopier.
+Hvis en hemmelighet er publisert, sperr eller roter den hos utstederen først. Sletting i en ny commit fjerner ikke verdien fra historikk eller eksisterende kopier.
 
 ## Innstillinger for vedlikeholder
 
-Aktiver Secret scanning og Push protection, Dependabot alerts/security updates og Private vulnerability reporting under [repoets sikkerhetsinnstillinger](https://github.com/helsenorge/skjemaoppgave-testklient/settings/security_analysis). Disse innstillingene krever administrativ tilgang og aktiveres ikke bare ved å legge inn workflow-filer.
+Kontroller [sikkerhetsinnstillingene](https://github.com/helsenorge/skjemaoppgave-testklient/settings/security_analysis) etter overføring eller ved opprettelse av en kopi. Behold Secret scanning, Push protection, Dependabot alerts, Dependabot security updates og Private vulnerability reporting aktivert. Innstillingene følger ikke automatisk med kildefilene.
 
-Under [Actions-innstillingene](https://github.com/helsenorge/skjemaoppgave-testklient/settings/actions) bør standard Workflow permissions være lesetilgang, uten rett til å godkjenne pull requests. De medfølgende workflowene setter selv `contents: read`; bare CodeQL-jobben får `security-events: write` for å levere analysen.
+Behold [grenreglene](https://github.com/helsenorge/skjemaoppgave-testklient/settings/rules) for `main`. Krev pull request, oppdatert gren og grønne GitHub Actions-jobber for CI (`test`) og CodeQL (`analyze`). Oppdater reglene samtidig hvis jobbene får nye navn. Blokker sletting og tvungen overskriving av grenen.
+
+Under [Actions](https://github.com/helsenorge/skjemaoppgave-testklient/settings/actions) skal standardtilgangen være lesetilgang uten rett til å godkjenne pull requests. Bruk full commit-SHA for eksterne Actions. Kontroller endringer i arbeidsflyter, avhengigheter og skript før du godkjenner kjøring fra eksterne forks. Bare CodeQL-jobben får `security-events: write` for å levere analysen.

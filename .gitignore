@@ -1,12 +1,16 @@
 # Lokal konfigurasjon
 .env
 .env.*
-!.env.example
+!/.env.example
 .npmrc
 .netrc
 _netrc
 .aws/
 .ssh/
+.codex/
+.agents/
+connection.json
+connection-*.tmp
 
 # Operativsystemfiler
 .DS_Store
@@ -17,6 +21,12 @@ secrets/
 *.pem
 *.key
 *.jwk
+*.jwks
+*.jwk.json
+*.jwks.json
+*.p8
+*.ppk
+*.jks
 *.p12
 *.pfx
 *.keystore
@@ -28,6 +38,8 @@ coverage/
 test-results/
 playwright-report/
 blob-report/
+trace.zip
+*.trace.zip
 skjemaoppgave-test*.json
 .tools/
 bin/

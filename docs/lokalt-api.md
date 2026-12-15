@@ -11,9 +11,11 @@ FHIR og kalle Helsenorge med egen HelseID-klient, som forklart i
 `csrf`, miljøer og ufølsom autentiseringsstatus. Nettleseren mottar cookien
 `nhn_session` med `HttpOnly`, `SameSite=Strict` og `Path=/api`.
 
-POST-kall krever samme session-cookie og `X-CSRF-Token`. Bruk samme origin og
-vertsnavn som klienten er startet med; en oppgitt fremmed Origin avvises, og
-Host/Fetch Metadata kontrolleres. Cookien og CSRF-tokenet skal behandles som
+POST-kall krever samme øktcookie, `X-CSRF-Token` og `Origin`. Send ukomprimert
+JSON med `Content-Type: application/json`. Nettleseren setter `Origin` automatisk.
+I skript må du selv oppgi adressen med samme protokoll, vertsnavn og port som
+forespørselen. Bruk for eksempel `http://localhost:3020` konsekvent gjennom
+hele økten. Cookien og CSRF-tokenet skal behandles som
 lokale sesjonsdata og ikke kopieres til dokumentasjon eller offentlige logger.
 `GET /api/schema` er strukturmetadata og oppretter ikke en separat sesjon.
 
@@ -97,6 +99,7 @@ respons returneres en lokal feil med `code: "delivery_unknown"` og forespørsele
 | `403` | Feil Host/Origin, manglende/utløpt økt eller feil CSRF-token |
 | `409` | Samme forretnings-ID er sendt/pågår/har ukjent utfall i økten, eller tilkoblingsoppsettet er opptatt |
 | `413` | Lokal HTTP-body over 2 MB |
+| `415` | Manglende eller feil innholdstype, komprimert JSON eller tegnsett som ikke støttes |
 | `422` | Valideringsfeil, eksempelperson `00000000000` eller `DEMO-BLANKETT` ved sending |
 | `429` | Lokal rate-, sesjons- eller innsendingsgrense |
 | `502`/`503` | Integrasjonsfeil eller manglende oppsett; undersøk body/kode |

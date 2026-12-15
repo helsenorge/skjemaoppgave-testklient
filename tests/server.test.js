@@ -23,8 +23,38 @@ async function setup(t, sendTask = async () => ({ ok: true, status: 201, body: {
   const { csrf } = await configResponse.json();
   const post = (route, body, extra = {}) => fetch(`${url}${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie, 'X-CSRF-Token': csrf, Origin: url, ...extra }, body: JSON.stringify(body) });
   const task = exampleTask(); task.meta.security.push({ system: SYSTEMS.youthAccess, code: 'N' }); task.owner.identifier.value = '12345678901'; task.focus.identifier.value = 'TEST-BLANKETT';
-  return { post, url, task, cookie, calls: () => calls };
+  return { post, url, task, cookie, csrf, calls: () => calls };
 }
+test('APP_ORIGIN accepts only local HTTP origins', () => {
+  const client = { status: () => ({ configured: false }) };
+  for (const origin of ['https://untrusted.example', 'file:///tmp/', 'http://name@localhost:3020',
+    'http://localhost:3020/path', 'http://localhost:3020/?query', 'http://localhost:3020/#fragment']) {
+    assert.throws(() => createApp({ client, origin }), /APP_ORIGIN/);
+  }
+  for (const origin of ['http://localhost:3020', 'http://127.0.0.1', 'https://[::1]:3020']) {
+    assert.doesNotThrow(() => createApp({ client, origin }));
+  }
+});
+
+test('only config establishes a session and API writes require the exact origin and uncompressed JSON', async t => {
+  const s = await setup(t);
+  const missing = await fetch(`${s.url}/api/unknown`);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('set-cookie'), null);
+  const route = '/api/tasks/send';
+  const body = { task: s.task, environment: 'test02', confirmTestData: true };
+  const noOrigin = await fetch(s.url + route, { method: 'POST', body: JSON.stringify(body),
+    headers: { Cookie: s.cookie, 'X-CSRF-Token': s.csrf, 'Content-Type': 'application/json' } });
+  assert.equal(noOrigin.status, 403);
+  assert.equal((await s.post(route, body, { Origin: s.url.replace('127.0.0.1', 'localhost') })).status, 403);
+  assert.equal((await s.post(route, body, { 'Sec-Fetch-Site': 'same-site' })).status, 403);
+  assert.equal((await s.post(route, body, { 'Content-Type': 'text/plain' })).status, 415);
+  assert.equal((await s.post(route, body, { 'Content-Encoding': 'gzip' })).status, 415);
+  assert.equal(s.calls(), 0);
+  assert.equal((await s.post(route, body, { 'Content-Type': 'application/json; charset=utf-8' })).status, 200);
+  assert.equal(s.calls(), 1);
+});
+
 test('same-origin and CSRF enforcement; validation never sends; auth does not expose token', async t => {
   const s = await setup(t);
   const schema = await fetch(`${s.url}/api/schema`);

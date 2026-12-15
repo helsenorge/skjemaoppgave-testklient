@@ -19,20 +19,30 @@ export function createApp({ client = createHelseIdClient(), saveSettings, origin
   };
   app.disable('x-powered-by');
   const sessions = new Map();
-  const validHosts = new Set([new URL(origin).host]);
   const originUrl = new URL(origin);
+  if (!['http:', 'https:'].includes(originUrl.protocol)
+      || !['localhost', '127.0.0.1', '[::1]'].includes(originUrl.hostname)
+      || originUrl.username || originUrl.password || originUrl.pathname !== '/' || originUrl.search || originUrl.hash) {
+    throw new Error('APP_ORIGIN må være en lokal HTTP(S)-adresse uten brukerinformasjon, sti eller parametere.');
+  }
+  const validHosts = new Set([originUrl.host]);
   if (['localhost', '127.0.0.1'].includes(originUrl.hostname)) {
-    validHosts.add(`localhost:${originUrl.port || '80'}`); validHosts.add(`127.0.0.1:${originUrl.port || '80'}`);
+    const port = originUrl.port ? `:${originUrl.port}` : '';
+    validHosts.add(`localhost${port}`); validHosts.add(`127.0.0.1${port}`);
   }
   app.use((req, res, next) => {
     res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
       'X-Frame-Options': 'DENY', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
       'Cross-Origin-Resource-Policy': 'same-origin', 'Cross-Origin-Opener-Policy': 'same-origin' });
     res.set('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self'${dev ? " 'unsafe-inline'" : ''}; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`);
-    if (!validHosts.has(req.get('host'))) return res.status(403).json({ error: 'Ukjent vertsnavn.' });
+    const host = req.get('host');
+    if (!validHosts.has(host)) return res.status(403).json({ error: 'Ukjent vertsnavn.' });
+    // Loopback aliases can each serve the app, but cannot act on one another's behalf.
     const requestOrigin = req.get('origin');
-    if (requestOrigin && (new URL(origin).origin !== requestOrigin && ![...validHosts].some(h => `${originUrl.protocol}//${h}` === requestOrigin))) return res.status(403).json({ error: 'Forespørselen må komme fra testklienten.' });
-    if (req.get('sec-fetch-site') === 'cross-site') return res.status(403).json({ error: 'Forespørselen må komme fra testklienten.' });
+    if (((requestOrigin !== undefined || req.method === 'POST') && requestOrigin !== `${originUrl.protocol}//${host}`)
+        || ['cross-site', 'same-site'].includes(req.get('sec-fetch-site'))) {
+      return res.status(403).json({ error: 'Forespørselen må komme fra testklienten.' });
+    }
     next();
   });
   // One local operator, one budget. New cookies or spoofed forwarding headers
@@ -48,8 +58,8 @@ export function createApp({ client = createHelseIdClient(), saveSettings, origin
     message: { error: 'For mange tilkoblings- eller innsendingsforsøk. Vent ett minutt og prøv igjen.' },
   }));
   app.use('/api', (req, res, next) => {
-    // The static schema must not race /config to replace its session cookie.
-    if (req.method === 'GET' && req.path === '/schema') return next();
+    // Only config may create a session. Schema reads and unknown paths never set cookies.
+    if (req.method === 'GET' && !/^\/config\/?$/i.test(req.path)) return next();
     const now = Date.now();
     for (const [id, session] of sessions) if (session.expires < now) sessions.delete(id);
     const id = /(?:^|;\s*)nhn_session=([a-f0-9]{64})(?:;|$)/.exec(req.get('cookie') ?? '')?.[1];
@@ -66,7 +76,12 @@ export function createApp({ client = createHelseIdClient(), saveSettings, origin
     req.session = session;
     next();
   });
-  app.use('/api', express.json({ limit: '2mb', strict: true }));
+  app.use('/api', (req, res, next) => {
+    if (req.method === 'POST' && !req.is('application/json')) {
+      return res.status(415).json({ error: 'Send forespørselen som application/json.' });
+    }
+    next();
+  }, express.json({ limit: '2mb', strict: true, inflate: false }));
   app.get('/api/config', (req, res) => res.json({ environment: ENVIRONMENT, endpoint: TASK_ENDPOINT, environments: TEST_ENVIRONMENTS,
     csrf: req.session.csrf, auth: authStatus() }));
   app.get('/api/schema', (_req, res) => res.json(fieldSchema()));
@@ -136,6 +151,7 @@ export function createApp({ client = createHelseIdClient(), saveSettings, origin
   });
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Ukjent API-rute.' }));
   app.use((err, _req, res, _next) => {
+    if (err.type === 'encoding.unsupported' || err.type === 'charset.unsupported') return res.status(415).json({ error: 'Send ukomprimert JSON i UTF-8.' });
     if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Forespørselen er for stor (maksimalt 2 MB).' });
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Ugyldig JSON i forespørselen.' });
     if (err instanceof IntegrationError) return res.status(err.status).json({ error: err.message, code: err.code, ...(err.fields ? { fields: err.fields } : {}) });

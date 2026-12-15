@@ -68,7 +68,7 @@ Serveren avviser `KanUtforesAv` kode `6` (adressesperre) og `7` (ungdom utfører
 
 ## Lokalt API
 
-`GET /api/config` gir sesjonscookie og CSRF-token. Alle POST-kall krever øktens cookie og `X-CSRF-Token`. Serveren sjekker Host og avviser fremmed Origin når headeren er satt.
+`GET /api/config` gir sesjonscookie og CSRF-token. Alle POST-kall krever øktens cookie, `X-CSRF-Token` og `Origin` med samme protokoll, vertsnavn og port som måladressen. Send ukomprimert JSON som beskrevet i [lokalt API](lokalt-api.md).
 
 - `POST /api/tasks/import`: `{ "text": "<komplett Task/Bundle i JSON eller XML>" }`.
 - `POST /api/questionnaires/import`: `{ "texts": ["<Questionnaire eller collection med definisjoner>"] }`. Returnerer definisjonene; ingen innsending utføres.

@@ -1,0 +1,16 @@
+name: Feil, spørsmål eller forslag
+description: Gi en offentlig tilbakemelding om testklienten.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Alt du skriver her, blir offentlig.** Bruk bare syntetiske eksempler.
+        Utelat personopplysninger, nøkler, token, logger, API-svar og skjermbilder med data.
+        [Rapporter sårbarheter privat](https://github.com/helsenorge/skjemaoppgave-testklient/security/advisories/new).
+  - type: textarea
+    id: description
+    attributes:
+      label: Hva gjelder det?
+      description: Beskriv behovet eller feilen. Ved feil kan du ta med fremgangsmåte, forventet resultat, operativsystem og Node-versjon.
+    validations:
+      required: true
