@@ -20,12 +20,12 @@ Den vedlikeholdte versjonen er siste versjon på `main`. Dette er en testklient 
 
 ## Rapportere en sårbarhet
 
-Bruk [GitHubs private sårbarhetsrapportering](https://github.com/helgaarm/skjemaoppgave-testklient/security/advisories/new) med syntetisk reproduksjon og berørt commit/versjon. Ikke publiser nøkler, token eller personopplysninger i offentlige issues. Hvis rapporteringsfunksjonen ikke er tilgjengelig, kontakt vedlikeholderen privat.
+Bruk [GitHubs private sårbarhetsrapportering](https://github.com/helsenorge/skjemaoppgave-testklient/security/advisories/new) med syntetisk reproduksjon og berørt commit/versjon. Ikke publiser nøkler, token eller personopplysninger i offentlige issues. Hvis rapporteringsfunksjonen ikke er tilgjengelig, kontakt vedlikeholderen privat.
 
 Hvis en hemmelighet er publisert: sperr eller roter den hos utstederen først. Sletting i en ny commit fjerner ikke verdien fra historikk eller eksisterende kopier.
 
 ## Innstillinger for vedlikeholder
 
-Aktiver Secret scanning og Push protection, Dependabot alerts/security updates og Private vulnerability reporting under [repoets sikkerhetsinnstillinger](https://github.com/helgaarm/skjemaoppgave-testklient/settings/security_analysis). Disse innstillingene krever administrativ tilgang og aktiveres ikke bare ved å legge inn workflow-filer.
+Aktiver Secret scanning og Push protection, Dependabot alerts/security updates og Private vulnerability reporting under [repoets sikkerhetsinnstillinger](https://github.com/helsenorge/skjemaoppgave-testklient/settings/security_analysis). Disse innstillingene krever administrativ tilgang og aktiveres ikke bare ved å legge inn workflow-filer.
 
-Under [Actions-innstillingene](https://github.com/helgaarm/skjemaoppgave-testklient/settings/actions) bør standard Workflow permissions være lesetilgang, uten rett til å godkjenne pull requests. De medfølgende workflowene setter selv `contents: read`; bare CodeQL-jobben får `security-events: write` for å levere analysen.
+Under [Actions-innstillingene](https://github.com/helsenorge/skjemaoppgave-testklient/settings/actions) bør standard Workflow permissions være lesetilgang, uten rett til å godkjenne pull requests. De medfølgende workflowene setter selv `contents: read`; bare CodeQL-jobben får `security-events: write` for å levere analysen.

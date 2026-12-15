@@ -9,7 +9,7 @@ validere eller eksportere oppgaver lokalt.
 Installer Git og Node.js 22.19 eller nyere; Node 24 LTS anbefales. Kjør:
 
 ```sh
-git clone https://github.com/helgaarm/skjemaoppgave-testklient.git
+git clone https://github.com/helsenorge/skjemaoppgave-testklient.git
 cd skjemaoppgave-testklient
 npm ci --ignore-scripts
 npm run dev
