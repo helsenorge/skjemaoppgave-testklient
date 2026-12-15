@@ -15,8 +15,9 @@ Helsenorge Test01 eller Test02 med HelseID og DPoP.
 | Servertester | MSTest, ASP.NET Core TestHost |
 | Nettlesertester | Playwright mot en isolert C#-testserver |
 
-Kjør kommandoene fra **roten av hele repoet**. Bruk .NET 10 SDK.
-Sjekk med `dotnet --version` at terminalen bruker versjon 10.
+Kjør kommandoene fra **roten av hele repoet**. Installer .NET 10 SDK.
+[global.json](../global.json) velger .NET 10 også når du har nyere SDK-er.
+Kontroller valgt versjon med `dotnet --version`.
 
 ## Prøv C# uten nettleser
 
