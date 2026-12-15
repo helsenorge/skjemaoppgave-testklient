@@ -31,7 +31,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
-      - uses: github/codeql-action/analyze@89716f1c7b395d312f59b6b513cd0a36c87abca5 # v4
+      - uses: github/codeql-action/analyze@a0ba7d04f34c804fd192f6f09fa94c3c32ef9d14 # v4
         with:
           category: /language:${{ matrix.language }}
   # Keep the required status check named "analyze" for the rules on main.
