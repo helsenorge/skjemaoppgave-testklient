@@ -3,6 +3,12 @@
 Testklienten er den eksterne avsenderapplikasjonen. Her opprettes oppgaven;
 innbyggeren fyller ut selve skjemaet i **Helsenorges skjemautfyller**.
 
+Velg **[JavaScript med Node.js](../README.md#javascript-og-nodejs)** eller
+**[C# med ASP.NET Core](../dotnet/README.md)** ved oppstart. Begge har en
+React-klient. .NET-varianten bruker TypeScript i strict-modus, Redux Toolkit
+og Sass. For egen utvikling kan du også kjøre
+[eksemplene på kommandolinjen](eksempelkode.md) med bare Node.js eller bare .NET.
+
 | Dette vil du gjøre | Start her |
 | --- | --- |
 | Installere, prøve klienten og sende en testoppgave | [Brukerveiledning](brukerveiledning.md) |
@@ -39,10 +45,9 @@ til å dokumentere hva som faktisk vises på Helsenorge.
 Fyll ut oppkoblingssjekklisten med helseaktøren. Koble mapper, validator og
 transport inn i egen backend, og verifiser løsningen med oppkoblingstestplanen.
 
-Dokumentasjonen beskriver denne Node/React-klienten. Repoet inneholder ikke
-en egen .NET-app. Arkitekturforslag er anbefalinger; gjeldende NHN-kontrakt og
-avtalt testoppsett er grunnlaget for egen integrasjon. Eksemplene er kontrollert
-lokalt, ikke godkjent gjennom reell innsending til Helsenorge.
+Legg gjeldende NHN-kontrakt og avtalt testoppsett til grunn for egen
+integrasjon. Eksemplene er kontrollert lokalt. Reell innsending til
+Helsenorge må verifiseres i eget testoppsett.
 
 Se også [sikkerhet](../SECURITY.md), [bidrag og utvikling](../CONTRIBUTING.md)
 og [MIT-lisensen](../LICENSE). Del bare rensede, syntetiske eksempler i det

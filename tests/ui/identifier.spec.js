@@ -31,6 +31,6 @@ for (const outcome of ['accepted', 'unknown']) {
     await destination(page).selectOption('test02');
     await confirmation(page).check();
     await expect(sendButton(page)).toBeDisabled();
-    expect(app.calls).toHaveLength(1);
+    expect((await app.getCalls())).toHaveLength(1);
   });
 }

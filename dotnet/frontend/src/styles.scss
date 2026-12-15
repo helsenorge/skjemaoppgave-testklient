@@ -1,0 +1,25 @@
+// Both clients use the same NHN palette, layout and responsive form controls.
+@use '../../../src/styles.css' as base;
+@use '../../../src/connection-settings.css' as connection;
+@use '../../../src/responsive.css' as responsive;
+
+$compact-header: 40rem;
+
+.topbar-right {
+  .runtime-label {
+    color: var(--mint-light);
+    font-size: .8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  // Keep the selected test environment visible even when the header is narrow.
+  @media (max-width: $compact-header) {
+    flex-direction: column-reverse;
+    gap: .25rem;
+
+    .runtime-label {
+      font-size: .6875rem;
+    }
+  }
+}

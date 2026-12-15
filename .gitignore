@@ -2,6 +2,7 @@
 .env
 .env.*
 !/.env.example
+!/dotnet/.env.example
 .npmrc
 .netrc
 _netrc
@@ -44,6 +45,10 @@ skjemaoppgave-test*.json
 .tools/
 bin/
 obj/
+TestResults/
+*.trx
+*.nupkg
+*.snupkg
 .vs/
 *.user
 artifacts/

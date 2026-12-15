@@ -1,8 +1,25 @@
 # HelseID, virksomhet og DPoP
 
-Denne veiledningen gjelder konsumentsiden: deres backend autentiserer seg mot
+Veiledningen gjelder både Node.js og ASP.NET Core. Serveren autentiserer seg mot
 HelseID og sender deretter Task eller collection-Bundle direkte til Helsenorge.
 Oppgaven og testpersonens identifikator sendes ikke til HelseID for tokenhenting.
+
+## Velg server og riktig oppsettsmappe
+
+Begge klientene har en side for **Tilkobling**. De kan kjøre samtidig og har hver
+sine innstillinger, økter og duplikatsperrer. Kontroller porten i nettleseren
+før du lagrer nøkler eller sender en oppgave.
+
+| Server | Standardadresse | Mal og lokal fil | Lagret TTT-oppsett |
+| --- | --- | --- | --- |
+| Node.js | `http://localhost:3020` | [Mal](../.env.example) → `.env` i prosjektroten | `secrets/connection.json` |
+| [ASP.NET Core](../dotnet/README.md) | `http://localhost:3021` | [Mal](../dotnet/.env.example) → `dotnet/.env` | `dotnet/secrets/connection.json` |
+
+Stiene i tabellen gjelder kjøring fra kildekoden. For en publisert .NET-app
+ligger `.env` og `secrets/` ved siden av `Testklient.Api.dll`. Miljøvariabler
+i prosessen overstyrer verdier i `.env`. Starter du begge serverne fra samme
+terminal, kan de derfor arve samme verdier. Bruk separate prosessmiljøer hvis
+du vil teste med ulike virksomheter.
 
 ## 1. Identitet og ansvar
 
@@ -28,21 +45,24 @@ Virksomheten og brukstilfellet må likevel ha nødvendig tilgang i Helsenorge.
    `nhn:helsenorge.eksternapi/Oppgave` mot eget testoppsett.
 4. Velg **Lagre oppsett**, deretter **Test tilkobling**.
 
-Lagringen bruker `secrets/connection.json`, som er ignorert av Git. Serveren
+Lagringen bruker `secrets/connection.json` i serverens oppsettsmappe. Git
+ignorerer filen. Den inneholder API-nøkkelen i klartekst. Serveren
 oppretter mappen med modus `0700` og filen med `0600` på plattformer som støtter
-disse rettighetene. Nøkkelen returneres ikke til nettleseren. Tomt nøkkelfelt ved
-senere lagring beholder den lagrede nøkkelen; det sletter den ikke.
+disse rettighetene. Nøkkelen returneres ikke til nettleseren. Et tomt nøkkelfelt ved
+senere lagring beholder den lagrede nøkkelen.
 
-Lagret TTT-oppsett overstyrer tilsvarende `.env`-verdier. For å gå tilbake til
-`.env`, stopp serveren, fjern den lokale `secrets/connection.json`-filen og start
-på nytt. Ulagrede felt finnes bare i nettleserminnet. Ved lagring blir tidligere
-token forkastet, slik at det nye oppsettet må testes.
+Lagret TTT-oppsett overstyrer nøkkel, audience, scope, hovedenhet og underenhet
+fra både prosessmiljøet og `.env`. For å gå tilbake til disse verdiene stopper
+du den aktuelle serveren, fjerner dens lokale `secrets/connection.json` og
+starter på nytt. Ulagrede felt finnes bare i nettleserminnet. Ved lagring
+forkaster serveren tidligere token. Test tilkoblingen på nytt og bekreft
+virksomheten på nytt før innsending fra andre åpne faner.
 
 | Variabel i `.env` | Betydning |
 | --- | --- |
 | `HELSEID_AUTH_MODE` | `test-token` |
-| `HELSEID_TTT_API_KEY` | Egen API-nøkkel; holdes utenfor kode, logger og rapporter |
-| `HELSEID_TTT_CLIENT_ID` | Valgfri UUID hvis testoppsettet krever en bestemt klient-ID; ellers genereres en testidentitet for serverkjøringen |
+| `HELSEID_TTT_API_KEY` | Egen API-nøkkel. Hold den utenfor kode, logger og rapporter. |
+| `HELSEID_TTT_CLIENT_ID` | Valgfri UUID hvis testoppsettet krever en bestemt klient-ID. Ellers genererer serveren en testidentitet ved oppstart. |
 | `HELSEID_TTT_AUDIENCE` | `nhn:helsenorge.eksternapi` |
 | `HELSEID_SCOPE` | `nhn:helsenorge.eksternapi/Oppgave` |
 | `HELSEID_ORGNR_PARENT` | Avtalt testvirksomhets hovedenhet |
@@ -55,7 +75,7 @@ single-tenant-kontekst, scope og virksomhet eksplisitt. Tokenets innhold og
 DPoP-binding kontrolleres før bruk. Testidentiteten er ingen tilgangsgodkjenning
 eller ordinær klientregistrering.
 
-**En vellykket tilkoblingstest henter token; den sender ingen oppgave.** TTT
+**En vellykket tilkoblingstest henter token uten å sende en oppgave.** TTT
 bekrefter ikke at skjema, virksomhet eller mottaker blir akseptert i Helsenorge.
 
 ## 3. Registrert klient
@@ -64,18 +84,21 @@ Avklar klientsystem, tilgang til **Helsenorge Ekstern API → Oppgave** og
 virksomhetsmodell i HelseID Selvbetjening. Registrer offentlig nøkkel og oppbevar
 privatnøkkelen lokalt eller i virksomhetens nøkkellager. Bruk egen registrering.
 
-Kopier `.env.example` til `.env` og konfigurer:
+Kopier malen i tabellen øverst til `.env` i riktig mappe. Fyll ut variablene
+for den registrerte klienten. Den relative stien `./secrets/helseid-test.jwk`
+viser til `secrets/helseid-test.jwk` for Node.js startet fra prosjektroten og
+`dotnet/secrets/helseid-test.jwk` for .NET startet fra kildekoden.
 
 | Variabel | Verdi eller regel |
 | --- | --- |
-| `HELSEID_AUTH_MODE` | `client_credentials`; lagret TTT-oppsett ignoreres |
+| `HELSEID_AUTH_MODE` | `client_credentials`. Serveren ignorerer lagret TTT-oppsett. |
 | `HELSEID_CLIENT_ID` | Egen godkjent klient-ID i HelseID test |
 | `HELSEID_PRIVATE_KEY_FILE` | Lokal sti til privat JWK eller PKCS#8 PEM, for eksempel `./secrets/helseid-test.jwk` |
-| `HELSEID_KEY_ID` | Registrert nøkkel-ID; kan hentes fra JWKs `kid` |
-| `HELSEID_SIGNING_ALG` | Registrert algoritme som samsvarer med nøkkelen; standard `PS256` |
+| `HELSEID_KEY_ID` | Registrert nøkkel-ID. Kan hentes fra `kid` i JWK. |
+| `HELSEID_SIGNING_ALG` | Registrert algoritme som samsvarer med nøkkelen. Standard er `PS256`. |
 | `HELSEID_SCOPE` | Godkjent Oppgave-scope |
-| `HELSEID_MULTI_TENANT` | `false` for single-tenant; `true` krever gyldig delegering |
-| `HELSEID_ORGNR_PARENT` | Påkrevd i klientens multi-tenant-oppsett; single-tenant får normalt hovedenhet fra registreringen |
+| `HELSEID_MULTI_TENANT` | `false` for single-tenant. `true` krever gyldig delegering. |
+| `HELSEID_ORGNR_PARENT` | Påkrevd i klientens multi-tenant-oppsett. Single-tenant får normalt hovedenhet fra registreringen. |
 | `HELSEID_ORGNR_CHILD` | Bare ved avklart behov for underenhet |
 
 Start serveren på nytt etter endring. Privatnøkkelen leses på serveren. Ved
@@ -102,25 +125,37 @@ sequenceDiagram
 
 Client assertion autentiserer klienten overfor HelseID. Access token gir
 tilgang til API-et. DPoP-beviset binder tokenet til nøkkel, HTTP-metode og URL.
-Testklienten bruker `jose` til signering og implementerer selv tokenutveksling og DPoP-håndtering. Registrert modus bruker 10 sekunders gyldighet for `client_assertion`, også ved ny nonce. PS256/384/512 og ES256/384/512 kan brukes til signering. Klienten kontrollerer eksplisitt forespurt hovedenhet og underenhet mot tokenet før bruk. For egen produksjonsintegrasjon stiller NHN krav til klientbibliotek og oppgir blant annet `openid-client` for Node.js. [HelseIDs sikkerhetskrav](https://utviklerportal.nhn.no/informasjonstjenester/helseid/protokoller-og-sikkerhetsprofil/sikkerhetsprofil/docs/sikkerhetskrav_no_nbmd) · [anbefalte klientbiblioteker](https://utviklerportal.nhn.no/informasjonstjenester/helseid/protokoller-og-sikkerhetsprofil/sikkerhetsprofil/docs/vedlegg/anbefalte_biblioteker_no_nbmd)
+Node.js bruker `jose` til signering. .NET bruker `System.IdentityModel.Tokens.Jwt`
+og `Microsoft.IdentityModel.Tokens`. Begge implementasjonene håndterer
+tokenutveksling og DPoP selv. De kontrollerer innhold og nøkkelbinding i
+tokenet fra den faste testtjenesten, uten separat verifisering av JWT-signaturen.
 
-- Hent tokenendepunktet via discovery fra riktig issuer; klienten tillater bare
+Registrert modus bruker 10 sekunders gyldighet for `client_assertion`, også
+ved ny nonce. PS256/384/512 og ES256/384/512 kan brukes til signering.
+Begge serverne kontrollerer eksplisitt forespurt hovedenhet og underenhet
+mot tokenet før bruk.
+
+- Hent tokenendepunktet via discovery fra riktig issuer. Klienten tillater bare
   HelseID test. Client assertion bruker issuer som audience.
-- Behold DPoP-nøkkelen sammen med tokenet. Token kan gjenbrukes frem mot utløp;
+- Behold DPoP-nøkkelen sammen med tokenet. Token kan gjenbrukes frem mot utløp.
   DPoP-beviset må være nytt for hvert HTTP-forsøk.
 - `htm` er `POST`. `htu` er det faktiske Task- **eller** Bundle-endepunktet.
   Beviset inneholder også `jti`, `iat` og `ath` for API-kallet.
 - Skill token-cache etter klient, virksomhet, miljø og scope i en flerbrukerbackend.
   Testklientens ene kontekst er ikke en ferdig slik cache.
-- Håndter eksplisitt nonce-utfordring med nytt bevis. Dette er forskjellig fra
-  et tidsavbrudd etter sending; ukjent levering skal ikke føre til blind ny POST.
+- Håndter en eksplisitt nonce-utfordring med nytt bevis. Ved tidsavbrudd etter
+  sending må dere avklare leveringsstatus før en ny POST.
 - Hold nøkler, access token og DPoP-bevis ute av frontend, logger og feilrapporter.
 
-Se [server/helseid.js](../server/helseid.js), [server/test-token.js](../server/test-token.js)
-og [transporteksemplet](implementasjonsguide-skjemaoppgaver.md#6-innsending-fra-egen-backend).
-For .NET kan aktører vurdere NHNs `HelseID.Library.ClientCredentials` og
-[offisielle eksempelkode](https://github.com/NorskHelsenett/HelseID.Samples).
-Repoet leverer ikke en egen .NET-implementering.
+| Implementasjon | Token og innsending | Lagring av TTT-oppsett |
+| --- | --- | --- |
+| Node.js | [HelseID og DPoP](../server/helseid.js) og [TTT](../server/test-token.js) | [connection-settings.js](../server/connection-settings.js) |
+| C# | [HelseIdClient.cs](../dotnet/src/Testklient.Api/HelseIdClient.cs) | [ConnectionSettings.cs](../dotnet/src/Testklient.Api/ConnectionSettings.cs) |
+
+Se [transporteksemplet](implementasjonsguide-skjemaoppgaver.md#6-innsending-fra-egen-backend)
+og [NHNs eksempelkode](https://github.com/NorskHelsenett/HelseID.Samples).
+Ved egen integrasjon må dere avklare [HelseIDs sikkerhetskrav](https://utviklerportal.nhn.no/informasjonstjenester/helseid/protokoller-og-sikkerhetsprofil/sikkerhetsprofil/docs/sikkerhetskrav_no_nbmd)
+og [anbefalte klientbiblioteker](https://utviklerportal.nhn.no/informasjonstjenester/helseid/protokoller-og-sikkerhetsprofil/sikkerhetsprofil/docs/vedlegg/anbefalte_biblioteker_no_nbmd).
 
 ## 5. Miljø og nettverk
 
@@ -129,13 +164,20 @@ Repoet leverer ikke en egen .NET-implementering.
 | Test01 | `https://eksternapi.hn.test.nhn.no` | `https://tjenester.hn.test.nhn.no/` |
 | Test02 (standard) | `https://eksternapi.hn2.test.nhn.no` | `https://tjenester.hn2.test.nhn.no/` |
 
-Fast HelseID-issuer: `https://helseid-sts.test.nhn.no`. Klienten støtter ikke
+Fast HelseID-issuer er `https://helseid-sts.test.nhn.no`. Klienten støtter ikke
 produksjonsendepunkter eller en vilkårlig API-URL fra nettleseren. Bytte av
 testområde endrer ikke automatisk testperson, skjema eller virksomhet.
 
-`HTTPS_PROXY`/`HTTP_PROXY` og `NO_PROXY` støttes gjennom Undici. Bruk
-`NODE_EXTRA_CA_CERTS` ved avtalt intern CA; behold TLS-verifikasjon. Synkroniser
-serverklokken ved feil på tokenets tidsangivelser eller DPoP.
+- **Node.js** bruker Undici for `HTTPS_PROXY`, `HTTP_PROXY` og `NO_PROXY`.
+  Ved behov for en intern CA kan dere sette [`NODE_EXTRA_CA_CERTS`](https://nodejs.org/api/cli.html#node_extra_ca_certsfile)
+  i prosessmiljøet før Node.js starter.
+- **.NET** bruker [standard proxy for HttpClient](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.defaultproxy?view=net-10.0)
+  og operativsystemets sertifikatlager. Angi eventuell `HTTPS_PROXY` og
+  `NO_PROXY` i prosessmiljøet før oppstart. `dotnet/.env` leses som lokal
+  applikasjonskonfigurasjon og setter ikke proxyvariabler i prosessmiljøet.
+
+Behold TLS-verifikasjon. Synkroniser serverklokken ved feil på tokenets
+tidsangivelser eller DPoP.
 
 Se [feilsøking](feilsoking.md), [offisielle kilder](kilder.md) og
 [oppkoblingssjekklisten](sjekkliste-oppkobling-oppgave-api.md) før integrasjonstest.

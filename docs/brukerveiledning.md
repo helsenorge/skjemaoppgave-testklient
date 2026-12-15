@@ -6,30 +6,51 @@ validere eller eksportere oppgaver lokalt.
 
 ## 1. Installer og start
 
-Installer Git og Node.js 22.19 eller nyere; Node 24 LTS anbefales. Kjør:
+Installer Git og Node.js 22.19 eller nyere (anbefalt 24 LTS) for å hente
+koden og bygge grensesnittet du velger. For C# trenger du også .NET 10 SDK.
 
 ```sh
 git clone https://github.com/helsenorge/skjemaoppgave-testklient.git
 cd skjemaoppgave-testklient
+```
+
+Velg én klient. Begge har de samme skjemaene og valgene.
+
+### JavaScript med Node.js
+
+```sh
 npm ci --ignore-scripts
 npm run dev
 ```
 
-Åpne **http://localhost:3020**. Terminalen må fortsette å kjøre. Stopp med
-Ctrl+C. For å kjøre et ferdig bygget grensesnitt:
+Åpne **http://localhost:3020**. For et ferdig bygget grensesnitt kjører du
+`npm run build` etterfulgt av `npm start` i stedet.
+
+### C# med ASP.NET Core
 
 ```sh
-npm run build
-npm start
+npm --prefix dotnet/frontend ci --ignore-scripts
+npm run build:dotnet
+dotnet restore dotnet/Testklient.slnx --locked-mode
+npm run start:dotnet
 ```
 
+Åpne **http://localhost:3021**. Se etter **.NET 10** i toppfeltet.
+Neste gang holder det å kjøre
+`npm run start:dotnet` hvis avhengighetene og grensesnittet er uendret.
+Se [.NET-veiledningen](../dotnet/README.md) hvis du har fått en ferdig bygget app.
+
+### Lokal kjøring
+
+La terminalen stå åpen mens du bruker klienten. Stopp med Ctrl+C.
 Klienten binder til loopback og er laget for én lokal operatør. Ved fjernkjøring
 brukes en SSH-tunnel, for eksempel `ssh -L 3020:127.0.0.1:3020 bruker@utviklingsmaskin`.
-Åpne da samme localhost-adresse på din maskin. Det finnes ingen operatørinnlogging
+Bruk 3021 begge steder for .NET. Åpne samme localhost-adresse på din maskin. Det finnes ingen operatørinnlogging
 som gjør denne appen egnet til å legges åpent på internett.
 
-Ved portkonflikt: stopp tidligere kjøring, eller kopier `.env.example` til `.env`
-og velg for eksempel `PORT=3021` og `APP_ORIGIN=http://localhost:3021`. Behold
+Ved portkonflikt kan du stoppe tidligere kjøring eller kopiere `.env.example` til `.env`
+i prosjektroten for Node.js eller i `dotnet/` for .NET. Velg for eksempel
+`PORT=3022` og `APP_ORIGIN=http://localhost:3022`. Behold
 `HOST=127.0.0.1`. Start på nytt og åpne den nye adressen.
 
 ## 2. Prøv lokalt først
@@ -116,6 +137,10 @@ Oppgaveutkast og innsendingshistorikk ligger i minnet i nettleseren. Ikke regn
 med at de finnes etter omlasting eller lukking. Last ned et nødvendig utkast
 før du avslutter. HelseID-oppsett lagres separat på serveren som beskrevet i
 [tilkoblingsveiledningen](helseid.md).
+
+Du kan flytte et utkast mellom serverne med **Last ned JSON** og **Last inn
+Task / Bundle**. Tilkobling, historikk og duplikatsperrer følger ikke med.
+Avklar eventuell ukjent levering før du sender på nytt.
 
 ## 6. Koble til og send
 

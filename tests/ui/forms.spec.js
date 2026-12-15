@@ -16,8 +16,8 @@ test('catalog, embedding and response recipient are included in the sent Task', 
   await page.getByLabel('HER-ID for mottaker 1').fill('98765');
   await confirmation(page).check(); await sendButton(page).click();
   await expect(page.getByText('HTTP 201', { exact: true })).toBeVisible();
-  expect(app.calls).toHaveLength(1);
-  const sent = app.calls[0].task;
+  expect((await app.getCalls())).toHaveLength(1);
+  const sent = (await app.getCalls())[0].task;
   expect(sent.instantiatesUri).toBeUndefined();
   expect(sent.focus.identifier).toEqual({ system: 'http://helsenorge.no/fhir/skjema-id', value: '8' });
   expect(sent.meta.tag[0].code).toBe('1');
@@ -49,7 +49,7 @@ test('Collection editing preserves every language and sends all resources; repea
   await expect(page.getByRole('status')).toContainText('bestått');
   await confirmation(page).check(); await sendButton(page).click();
   await expect(page.getByText('HTTP 201', { exact: true })).toBeVisible();
-  expect(app.calls[0].task).toEqual(payload);
+  expect((await app.getCalls())[0].task).toEqual(payload);
   await expect(sendButton(page)).toBeDisabled();
 });
 
@@ -72,8 +72,8 @@ test('visibility controls validate the decision and clear the age confirmation f
   await confirmation(page).check();
   await sendButton(page).click();
   await expect(page.getByText('HTTP 201', { exact: true })).toBeVisible();
-  expect(app.calls[0].task.meta.security).toContainEqual({ system: 'urn:oid:2.16.578.1.12.4.1.1.9603', code: 'NORN_FORANS' });
-  expect(app.calls[0].task).not.toHaveProperty('outsideYouthAgeRange');
+  expect((await app.getCalls())[0].task.meta.security).toContainEqual({ system: 'urn:oid:2.16.578.1.12.4.1.1.9603', code: 'NORN_FORANS' });
+  expect((await app.getCalls())[0].task).not.toHaveProperty('outsideYouthAgeRange');
 });
 
 test('parents can represent a child while youth self-execution is unavailable', async ({ page, app }) => {
@@ -88,7 +88,7 @@ test('parents can represent a child while youth self-execution is unavailable', 
   await confirmation(page).check();
   await sendButton(page).click();
   await expect(page.getByText('HTTP 201', { exact: true })).toBeVisible();
-  const sent = app.calls[0].task;
+  const sent = (await app.getCalls())[0].task;
   expect(sent.owner).toEqual(task.owner);
   expect(sent.meta.security).toEqual([...task.meta.security, { system: 'http://helsenorge.no/fhir/KanUtforesAv', code: '3', display: 'Foreldre til barn 12–15 år' }]);
 });
@@ -118,7 +118,7 @@ test('response-copy option preserves other inputs and requires a new send confir
   await page.getByRole('tab', { name: /Frister og tilgang/ }).click();
   await page.getByText('Hvem kan utføre oppgaven?', { exact: true }).click();
   await expect(page.getByRole('checkbox', { name: /6 ·/ })).toHaveCount(0);
-  expect(app.calls).toHaveLength(0);
+  expect((await app.getCalls())).toHaveLength(0);
 });
 
 test('form filling guide uses the selected Helsenorge environment', async ({ page }) => {
@@ -161,8 +161,8 @@ test('operator attaches language files, selects a reference, exports and sends a
   expect(exported.entry[0].resource.code.text).toBe('Oppgave fra ekstern applikasjon');
   await confirmation(page).check(); await sendButton(page).click();
   await expect(page.getByText('HTTP 201', { exact: true })).toBeVisible();
-  expect(app.calls).toHaveLength(1);
-  expect(app.calls[0].task).toEqual(exported);
+  expect((await app.getCalls())).toHaveLength(1);
+  expect((await app.getCalls())[0].task).toEqual(exported);
 });
 
 test('failed language-file additions preserve the entire draft and linked definitions cannot be removed', async ({ page, app }) => {
@@ -182,7 +182,7 @@ test('failed language-file additions preserve the entire draft and linked defini
   await page.getByRole('button', { name: 'Fjern skjemadefinisjon 2', exact: true }).click();
   await expect(page.locator('.questionnaire-list li')).toHaveCount(2);
   await expect(page.getByRole('region', { name: 'Dette sendes til Helsenorge', exact: true })).toContainText('1 oppgave + 2 skjemadefinisjoner');
-  expect(app.calls).toHaveLength(0);
+  expect((await app.getCalls())).toHaveLength(0);
 });
 
 for (const width of [390, 1440]) test(`multilingual collection layout works at ${width}px`, async ({ page }) => {

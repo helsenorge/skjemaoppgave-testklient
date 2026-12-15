@@ -13,7 +13,11 @@ concurrency:
   group: codeql-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  analyze:
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, csharp]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -25,8 +29,20 @@ jobs:
           persist-credentials: false
       - uses: github/codeql-action/init@89716f1c7b395d312f59b6b513cd0a36c87abca5 # v4
         with:
-          languages: javascript-typescript
+          languages: ${{ matrix.language }}
           build-mode: none
       - uses: github/codeql-action/analyze@89716f1c7b395d312f59b6b513cd0a36c87abca5 # v4
         with:
-          category: /language:javascript-typescript
+          category: /language:${{ matrix.language }}
+  # Keep the required status check named "analyze" for the rules on main.
+  analyze:
+    needs: scan
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require both language scans
+        env:
+          SCAN_RESULT: ${{ needs.scan.result }}
+        run: test "$SCAN_RESULT" = success
